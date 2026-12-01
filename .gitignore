@@ -1,0 +1,7 @@
+*.vvp
+*.vcd
+__pycache__/
+*.pyc
+.Xil/
+*.jou
+vivado_proj/

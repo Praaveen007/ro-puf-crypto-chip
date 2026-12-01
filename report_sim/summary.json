@@ -1,0 +1,225 @@
+{
+ "puf": {
+  "boards": 8,
+  "pairs": 256,
+  "keep_fraction": 0.44,
+  "key_bits": 105,
+  "stable_pairs_min": 113,
+  "conditions": {
+   "repeat": {
+    "measurements": 8,
+    "temp_c_mean": 25.0,
+    "temp_c_min": 25.0,
+    "temp_c_max": 25.0,
+    "intra_hd_all_pct": 0.048828125,
+    "intra_hd_all_max": 0.390625,
+    "reliability_all_pct": 99.951171875,
+    "intra_hd_stable_pct": 0.0,
+    "intra_hd_stable_max": 0.0,
+    "reliability_stable_pct": 100.0,
+    "key_failures_observed": 0,
+    "key_trials": 8
+   },
+   "t+30": {
+    "measurements": 8,
+    "temp_c_mean": 55.0,
+    "temp_c_min": 55.0,
+    "temp_c_max": 55.0,
+    "intra_hd_all_pct": 4.39453125,
+    "intra_hd_all_max": 5.859375,
+    "reliability_all_pct": 95.60546875,
+    "intra_hd_stable_pct": 0.0,
+    "intra_hd_stable_max": 0.0,
+    "reliability_stable_pct": 100.0,
+    "key_failures_observed": 0,
+    "key_trials": 8
+   },
+   "t+60": {
+    "measurements": 8,
+    "temp_c_mean": 85.0,
+    "temp_c_min": 85.0,
+    "temp_c_max": 85.0,
+    "intra_hd_all_pct": 8.3984375,
+    "intra_hd_all_max": 11.71875,
+    "reliability_all_pct": 91.6015625,
+    "intra_hd_stable_pct": 0.21276981022743735,
+    "intra_hd_stable_max": 0.8547008547008548,
+    "reliability_stable_pct": 99.78723018977256,
+    "key_failures_observed": 0,
+    "key_trials": 8
+   },
+   "vdd-10%": {
+    "measurements": 8,
+    "temp_c_mean": 25.0,
+    "temp_c_min": 25.0,
+    "temp_c_max": 25.0,
+    "intra_hd_all_pct": 9.228515625,
+    "intra_hd_all_max": 11.71875,
+    "reliability_all_pct": 90.771484375,
+    "intra_hd_stable_pct": 0.0,
+    "intra_hd_stable_max": 0.0,
+    "reliability_stable_pct": 100.0,
+    "key_failures_observed": 0,
+    "key_trials": 8
+   }
+  },
+  "uniformity_pct": {
+   "mean": 48.828125,
+   "sd": 3.4117849034894583,
+   "ci95": 2.852323559417592,
+   "per_board": {
+    "0": 47.265625,
+    "1": 46.484375,
+    "2": 51.5625,
+    "3": 55.859375,
+    "4": 49.609375,
+    "5": 47.265625,
+    "6": 45.703125,
+    "7": 46.875
+   }
+  },
+  "uniqueness_pct": {
+   "mean": 50.669642857142854,
+   "sd": 2.6490428992518638,
+   "ci95": 1.027191602895456,
+   "min": 45.703125,
+   "max": 54.6875,
+   "n_pairs": 28,
+   "ideal_sd": 3.125
+  },
+  "bit_aliasing_pct": {
+   "mean": 48.828125,
+   "sd": 16.787788239800232
+  },
+  "puf_min_entropy_per_bit": 0.6844573301917707,
+  "key_failure_model": {
+   "ref": {
+    "mle": 0.0,
+    "ub95": 0.0,
+    "key_bit_error_rate": 0.0
+   },
+   "repeat": {
+    "mle": 0.0,
+    "ub95": 0.49490912185447533,
+    "key_bit_error_rate": 0.0
+   },
+   "t+30": {
+    "mle": 0.0,
+    "ub95": 0.49490912185447533,
+    "key_bit_error_rate": 0.0
+   },
+   "t+60": {
+    "mle": 0.0,
+    "ub95": 0.7536256924282968,
+    "key_bit_error_rate": 0.009523809523809525
+   },
+   "vdd-10%": {
+    "mle": 0.0,
+    "ub95": 0.49490912185447533,
+    "key_bit_error_rate": 0.0
+   }
+  },
+  "identification": {
+   "intra_mean": 5.517578125,
+   "intra_sd": 3.8826803582521645,
+   "inter_mean": 50.669642857142854,
+   "inter_sd": 2.601308487787202,
+   "threshold_pct": 32.56,
+   "eer": 1.6618927002974876e-12,
+   "gap_sd": 9.661204787965326
+  },
+  "frequency": {
+   "0": {
+    "f_mean_mhz": 250.02613067626953,
+    "spread_pct": 0.7410378257509679,
+    "noise_counts": NaN,
+    "diff_median_counts": 19.0,
+    "threshold_counts": 23.0,
+    "tempco_pct_per_c": -0.08137222870027924,
+    "window": 1024
+   },
+   "1": {
+    "f_mean_mhz": 250.04901885986328,
+    "spread_pct": 0.7548072901771603,
+    "noise_counts": NaN,
+    "diff_median_counts": 20.0,
+    "threshold_counts": 23.0,
+    "tempco_pct_per_c": -0.08168105531582674,
+    "window": 1024
+   },
+   "2": {
+    "f_mean_mhz": 250.07762908935547,
+    "spread_pct": 0.7268656301865888,
+    "noise_counts": NaN,
+    "diff_median_counts": 16.0,
+    "threshold_counts": 18.0,
+    "tempco_pct_per_c": -0.08155929797856373,
+    "window": 1024
+   },
+   "3": {
+    "f_mean_mhz": 249.97940063476562,
+    "spread_pct": 0.7309734282209683,
+    "noise_counts": NaN,
+    "diff_median_counts": 19.0,
+    "threshold_counts": 21.0,
+    "tempco_pct_per_c": -0.08135701413530651,
+    "window": 1024
+   },
+   "4": {
+    "f_mean_mhz": 250.1119613647461,
+    "spread_pct": 0.7865687108206983,
+    "noise_counts": NaN,
+    "diff_median_counts": 18.0,
+    "threshold_counts": 20.0,
+    "tempco_pct_per_c": -0.0815760801222907,
+    "window": 1024
+   },
+   "5": {
+    "f_mean_mhz": 249.99427795410156,
+    "spread_pct": 0.6926188436321813,
+    "noise_counts": NaN,
+    "diff_median_counts": 17.0,
+    "threshold_counts": 19.0,
+    "tempco_pct_per_c": -0.08143038266384585,
+    "window": 1024
+   },
+   "6": {
+    "f_mean_mhz": 249.83787536621094,
+    "spread_pct": 0.7467180820563912,
+    "noise_counts": NaN,
+    "diff_median_counts": 19.0,
+    "threshold_counts": 21.0,
+    "tempco_pct_per_c": -0.08129588027554237,
+    "window": 1024
+   },
+   "7": {
+    "f_mean_mhz": 250.05168914794922,
+    "spread_pct": 0.7550311886079379,
+    "noise_counts": NaN,
+    "diff_median_counts": 17.0,
+    "threshold_counts": 21.0,
+    "tempco_pct_per_c": -0.08138259436356665,
+    "window": 1024
+   }
+  },
+  "response_autocorr_lag1_8": [
+   0.03574196676866687,
+   -0.005327743388814864,
+   0.019795536406951073,
+   0.01606884313682761,
+   0.005134407459866584,
+   -0.029108387456411127,
+   0.005118924209486106,
+   -0.027242517241344046
+  ],
+  "autocorr_bound": 0.1225
+ },
+ "trng": {
+  "raw": [],
+  "restart": [],
+  "conditioned": null
+ },
+ "sensor": {},
+ "timing": {},
+ "source": "> **Source: SIMULATION** (behavioural RO model calibrated to published RO-PUF data, tb_puf_stats.v). These are model numbers, not silicon or FPGA measurements."
+}

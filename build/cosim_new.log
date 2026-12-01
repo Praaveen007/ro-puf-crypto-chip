@@ -1,0 +1,29 @@
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/usr/local/lib/python3.13/dist-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /usr/local/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1793159544
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /usr/local/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on Icarus Verilog version 12.0 (stable)
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_driver.test_driver (1/1)
+   795.00ns INFO     cocotb.cosim_top                   DRIVER: ID ok, 512 pairs, NB = 14
+  1845.00ns INFO     cocotb.cosim_top                   DRIVER: ENROLL without factory pin refused
+6655385.00ns INFO     cocotb.cosim_top                   DRIVER: factory: threshold 11, enrolled, ID 1ccb54221403e44b..., stable pairs 243
+6765285.00ns INFO     cocotb.cosim_top                   DRIVER: TRNG capture: 128 contiguous raw samples (68 ones), restart matrix 3 x 100
+9498575.00ns INFO     cocotb.cosim_top                   DRIVER: boot from saved helper file: same ID, 0 corrected blocks
+9502425.00ns INFO     cocotb.cosim_top                   DRIVER: AUTH response matches the server's CRP table
+9518875.00ns INFO     cocotb.cosim_top                   DRIVER: ENC with session key -> server (Python Ascon) decrypts it
+9561575.00ns INFO     cocotb.cosim_top                   DRIVER: data-key ENC/DEC round trip, tampered ciphertext rejected
+9767725.00ns INFO     cocotb.cosim_top                   DRIVER: HASH equals Python Ascon-Hash256; RAND values differ
+9866425.00ns INFO     cocotb.cosim_top                   DRIVER: debug unlock with the manufacturer's token (keys wiped), relocked
+9868525.00ns INFO     cocotb.cosim_top                   DRIVER: sensor: 6 measurements, alarms 0
+9868525.00ns INFO     cocotb.regression                  test_driver.test_driver passed
+9868525.00ns INFO     cocotb.regression                  **************************************************************************************
+                                                        ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **************************************************************************************
+                                                        ** test_driver.test_driver        PASS     9868525.00         331.33      29784.55  **
+                                                        **************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            9868525.00         331.33      29784.50  **
+                                                        **************************************************************************************
+results file: cosim/results.xml

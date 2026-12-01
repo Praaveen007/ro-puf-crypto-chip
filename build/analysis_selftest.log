@@ -1,0 +1,14 @@
+  PASS  MCV on ideal bits ~ 1.0 (0.9958)
+  PASS  MCV on p=0.6 bits ~ 0.737 (0.7341)
+  PASS  Markov on ideal bits ~ 1.0 (0.9944)
+  PASS  Markov on sticky chain ~ 0.32 (0.3243)
+  PASS  MCV alone misses the correlation (why several estimators are needed)
+  PASS  SP 800-22 subset: ideal bits pass {'frequency': 0.716, 'block_frequency': 0.973, 'runs': 0.939, 'longest_run': 0.492, 'cusum': 0.864, 'approx_entropy': 0.779}
+  PASS  SP 800-22 subset: biased bits fail frequency and runs
+  PASS  SP 800-22 subset: correlated bits fail runs / approx. entropy
+  PASS  frequency test reproduces the SP 800-22 worked example (0.109599)
+  PASS  runs test reproduces the SP 800-22 example (0.500798: 0.500798)
+  PASS  cusum test reproduces the SP 800-22 example (0.219194: 0.219194)
+  PASS  restart sanity passes on ideal data (max 561/551 < 606)
+  PASS  Clopper-Pearson 0/1000 upper bound ~ 0.0037 (0.00368)
+SELFTEST: PASS

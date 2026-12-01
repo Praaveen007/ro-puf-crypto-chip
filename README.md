@@ -1,0 +1,226 @@
+# PUF-keyed security chip for microcontrollers (RTL, simulation, PYNQ-Z2)
+
+A small chip that sits next to **any microcontroller** (SPI, 4 wires) and gives it:
+an identity that cannot be cloned, encryption with tamper detection, firmware /
+data hashing, true random numbers, a tamper sensor that wipes the keys, and a
+debug port that only the manufacturer can open.
+**No key is ever stored**: it is regenerated from the chip's own silicon
+fingerprint (ring-oscillator PUF) at every power-up.
+
+The whole design is written in synthesizable Verilog-2001. It was simulated
+with Icarus Verilog and checked against the official NIST Ascon test vectors,
+and the PYNQ driver was co-simulated against the RTL. Vivado was **not** run
+here: synthesis, timing and the board run are your steps (section 8).
+
+---
+
+## 1. What is new (novelty)
+
+| # | Method | Why it matters | Closest prior work |
+|---|---|---|---|
+| 1 | **One ring-oscillator array and one measurement engine, three jobs.** Pair comparison = PUF key; XOR-sampled jitter = TRNG (with NIST SP 800-90B-style health tests); two dedicated ROs with an adaptive baseline = supply / temperature / clock tamper sensor that zeroizes the keys | three security primitives for roughly the area of one; the sensor also stops voltage-fault attacks on the PUF itself | unified PUF + TRNG (Baturone et al., IEEE IoT-J 2022; Yang et al., JSTS 2024) without the sensor/zeroize path |
+| 2 | **One Ascon permutation (NIST SP 800-232, 2025) for everything.** TRNG conditioning, fuzzy-extractor key derivation with helper-data binding, device authentication, session keys, data encryption, hashing, debug tokens | a single small engine instead of AES + SHA + HMAC + DRBG blocks | Najork et al., J. Cryptographic Engineering 2025: single Ascon engine, but pre-standard Ascon v1.2 and a *mocked* PUF |
+| 3 | **Storage-free key management for any MCU.** Public helper data lives in the MCU's flash; keys exist only in the vault while powered; a factory challenge-response / session-key table lets a server talk to the device without the master key ever leaving the chip | works in processes with no on-chip NVM (student shuttles), and copying the flash gives an attacker nothing | PUF-based key storage is known; the complete MCU-companion protocol and command set are this work |
+| 4 | **PUF-locked debug / scan.** Debug opens only for a MAC under a PUF-derived debug key; opening it wipes every key first and blocks BOOT, so scan chains can never dump a key | closes the classic scan-chain key-extraction path of fabricated chips | secure-scan countermeasures exist; PUF-keyed unlock + wipe is our integration |
+| 5 | **Fail-safe by construction.** BOOT never releases a wrong key (ID check), tampered helper data is rejected, raw PUF / TRNG data only in factory mode | no silent failure modes | – |
+
+Honest framing for the abstract: the individual primitives are known; the
+contribution is their **integration into one tiny, self-keying, tamper-aware
+companion chip for microcontrollers**, verified end to end and carried towards
+tapeout.
+
+## 2. Architecture
+
+```
+  Microcontroller ──SPI──┐                         PYNQ Zynq PS ──AXI4-Lite──┐
+                         ▼                                                    ▼
+ ┌─────────────────────────────── puf_sec_core ─────────────────────────────────┐
+ │ command FSM + register file (ENROLL, BOOT, AUTH, SESSION, ENC, DEC, HASH,    │
+ │ RAND, DBG_CHAL/UNLOCK/LOCK, ZEROIZE, CHAR, TRNG_RAW, CLR_TAMPER, ABORT)      │
+ │                                                                              │
+ │  ro_array (1024 PUF ROs + 2 sensor ROs)                                      │
+ │     ├── ro_meas: pair counter ── PUF bits ─► fuzzy extractor (code-offset,   │
+ │     │                                         Hamming(15,11) x 14 blocks)    │
+ │     ├── ro_trng: XOR sampler + RCT/APT health tests ─► Ascon conditioning     │
+ │     └── ro_sensor: adaptive baseline ─► tamper ─► zeroize                     │
+ │                                                                              │
+ │  key vault: K_auth, K_data, K_dbg, K_sess (no bus address)                   │
+ │  ascon_core: Ascon-AEAD128 + Ascon-Hash256 (shared by every function)        │
+ └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+Key derivation (s = secret from the TRNG, r = PUF response bits):
+- enroll: `W = r XOR HammingEnc(s)`; helper data = {header, stability mask, W, ID}
+- boot: `s = HammingDec(r' XOR W)`
+- `Ascon-Hash256(0x02 || s)` → ID ‖ K_dbg; `Ascon-Hash256(0x01 || s || mask || W)` → K_auth ‖ K_data
+- BOOT succeeds only if the recomputed ID equals the stored one.
+
+## 3. Constraints the design is built for
+
+| Constraint | Design answer |
+|---|---|
+| small area (student shuttle) | Ascon unroll 1 on the ASIC top; ROs are 4 cells each; one shared measurement engine |
+| no on-chip NVM | PUF key + public helper data in the MCU flash; tamper latch lasts until reset (documented limit) |
+| few pins | SPI (4) + clock, reset, factory pin, status pins |
+| PUF noise (temperature, voltage) | factory calibration keeps only the ~44 % most stable pairs; ECC; ID check |
+| 128-bit security | 154-bit secret, 128-bit keys, Ascon-AEAD128 / Ascon-Hash256 |
+| standards | NIST SP 800-232 (Ascon), SP 800-90B-style health tests |
+| verification | logic in RTL simulation; PUF/TRNG quality only on hardware (≥ 3 boards) |
+
+## 4. Verification results
+
+All runs are reproducible with `scripts/run_all.sh`; logs are in `build/`.
+
+| Test | What it checks | Result |
+|---|---|---|
+| Hamming(15,11), exhaustive | all 2,048 messages x (no error + each of 15 single errors) = 32,768 cases; 3,360 double errors decode wrong (so BOOT's ID check must catch them) | PASS |
+| RO measurement engine | count = f_RO x window, repeatability, single mode, window scaling, supply and temperature behaviour | PASS |
+| TRNG health tests | good source passes; stuck source caught by RCT; 90 %-biased source caught by APT; restart clears | PASS |
+| **System test, 2 chips over AXI** | 83 checks in 14 groups: access rules, enrollment with factory calibration, boot after power cycle, AUTH, ENC/DEC/HASH/RAND, session keys, temperature +20 to +80 C, 5 kinds of tampered helper data, **clone test**, PUF-locked debug, full register-space key-leak scan, tamper sensor (slow drift, supply -6 %, clock 100 to 125 MHz, attack during encryption), dead entropy source, characterisation incl. the TRNG capture buffer over AXI, command handling | **83 / 83 PASS** |
+| Independent spec check (Python) | every ID, key, response, ciphertext, digest and token in the transcript recomputed from the specification with the Python Ascon reference (s = Hash(TRNG), W = r XOR Enc(s), ID/K_dbg/K_auth/K_data for enroll and boot, AUTH, SESSION, 5 x ENC, HASH, RAND conditioning, debug token) | **36 / 36** |
+| SPI / microcontroller path (ASIC top) | 13 checks: register access, burst transfers, ENROLL/BOOT/AUTH/ENC/DEC over SPI, scan-enable gated by the debug lock | **13 / 13 PASS** |
+| Driver co-simulation (cocotb + Icarus) | the real `pynq/puf_pynq.py` drives the RTL: calibrate, enroll, TRNG capture + restart matrix, save/load helper file, boot, server CRP table, session key + server-side decryption, ENC/DEC, HASH, RAND, debug unlock | **PASS** |
+| Mutation test | 8 deliberate security bugs injected (BOOT skips ID check, debug unlock keeps keys, ECC never corrects, sensor never alarms, debug key on the bus, TRNG health tests off, raw PUF data without factory pin, TRNG capture readable in the field): the system test must fail for each | **8 / 8 caught** |
+| TRNG capture buffer | `TRNG_CAP`: every stored word equals the raw word from the TRNG, in order (contiguous samples for SP 800-90B), length control, factory-only read-out, dead source flagged, ASIC build answers BAD_CMD | **18 / 18 PASS** |
+| Statistics estimators | `puf_analysis.py --selftest`: SP 800-22 frequency / runs / cusum reproduce NIST's worked examples; MCV and Markov estimators on ideal, biased and correlated data; Clopper-Pearson bound | **PASS** |
+| Lint (Verilator -Wall, ASIC variant) | no errors, no latches, no multiple drivers (only width / unused-signal notes) | clean |
+
+Selected outcomes from the system test:
+- Factory calibration chose a threshold of 11 counts, keeping 229 stable pairs out of 512 (210 needed).
+- BOOT reproduced the key at +20, +40, +60 and +80 C (0 corrected blocks).
+- Chip B, booted with chip A's helper data, was refused (ID_MISMATCH).
+- Chip A and chip B differ in 109 of 210 response bits (52 %).
+- Every attack listed in the table raised the tamper flag and wiped the keys.
+
+Timing at 100 MHz:
+- BOOT takes about 512 x (window + 16) cycles, i.e. ~21 ms with the 4096-cycle FPGA window.
+- ENROLL takes the same plus ~0.1 ms of TRNG.
+- AUTH takes under 1 microsecond (UNROLL = 2).
+
+### Size (Yosys estimates, before Vivado / OpenLane)
+
+| Target | Estimate | Note |
+|---|---|---|
+| PYNQ-Z2 (xc7z020) | ~17,700 LUT (33 %), ~6,500 FF, 32 BRAM36 (23 %) | 1,026 ROs use ~4,100 LUTs; the BRAMs are the 1 M-sample TRNG capture buffer (FPGA only); real numbers in `vivado/out/utilization_hier.txt` |
+| ASIC, generic gates | ~57,500 cells incl. ~6,400 flip-flops and 4,104 RO cells | needs a full MPW slot (e.g. SCL 180 nm via C2S). A Tiny Tapeout tile only fits a reduced **PUF test chip** (RO array + measurement + SPI), which is a sensible first tapeout |
+
+## 5. PUF quality in the calibrated model (8 simulated chips)
+
+| Metric | Value | Ideal |
+|---|---|---|
+| uniformity (fraction of 1s) | 48.8 % (45.7 - 55.9) | 50 % |
+| uniqueness (chip-to-chip Hamming distance) | 50.7 % (45.7 - 54.7) | 50 % |
+| bit-aliasing | 48.8 % (sd 16.8) | 50 % |
+| reliability, repeated measurement | 99.95 % all pairs, **100 %** of key pairs | 100 % |
+| reliability, +30 C | 95.6 % all pairs, **100 %** of key pairs | 100 % |
+| reliability, +60 C | 91.6 % all pairs, **99.9 %** of key pairs | 100 % |
+| reliability, supply -10 % | 90.8 % all pairs, **100 %** of key pairs | 100 % |
+
+"Key pairs" = the 44 % most stable pairs chosen at enrollment. This selection is
+why the key survives conditions where ~9 % of raw bits flip.
+
+`report_sim/report.md` is the full statistical report of these 8 simulated chips
+(made by `scripts/puf_analysis.py`, the same script you will run on board data).
+
+These numbers come from the behavioural RO model calibrated to Maiti et al.
+(HOST 2010). They validate the flow and the scripts; **your paper needs the same
+table measured on real boards** (notebook section 2 produces it with the same
+`puf_stats.py`).
+
+## 6. Known limits (say them before a judge does)
+
+1. **ECC is light.** Hamming(15,11) relies on strict pair selection. For a wide
+   industrial temperature range, use a stronger code (e.g. BCH or concatenated
+   repetition + Hamming) sized from your measured bit-error rate.
+2. **Sensor speed.** It detects supply, temperature and clock-frequency changes
+   that last at least a sensor window (≈2.5 µs at 100 MHz). Single-cycle clock
+   glitches or nanosecond voltage spikes need a delay-line (TDC) sensor (future work).
+3. **TRNG entropy** of 0.5 bit/sample is an assumption until you run the NIST
+   SP 800-90B tool on board data. The FPGA build captures 1,048,576 consecutive
+   raw samples (`TRNG_CAP`) and the restart matrix for exactly that; see
+   `docs/STATISTICS.md`.
+4. **No power-analysis masking** yet (v2: masked Ascon using our own TRNG).
+5. **Factory pin**: in silicon it must be left unbonded or fused after enrollment;
+   on the PYNQ board it is switch SW0 (demo only).
+6. **Helper-data attacks**: helper data is bound into the key and checked via the
+   ID, but adaptive helper-data manipulation attacks on code-offset schemes are an
+   active research topic; cite and discuss them.
+7. **FPGA placement** (RLOC, Pblock) is untested in Vivado; fallback options are given.
+8. **Vivado simulator script** (`vivado/sim_vivado.tcl`) was written for xsim but
+   could not be run here (no Vivado licence in the build environment); the same
+   testbenches pass in Icarus. If xsim reports an error, the log is in
+   `build/vivado_sim/logs/`.
+
+## 7. Folder layout
+
+```
+rtl/      ro_cell, ro_array, ro_meas, ro_trng, ro_sensor, ham1511, puf_sec_core,
+          spi_bridge, puf_sec_axi (PYNQ top), puf_sec_spi_top (ASIC top),
+          ascon_core, ascon_round;  rtl/sim/ro_env.v = RO physics model (sim only)
+tb/       unit tests, system test (2 chips, AXI), SPI test, TRNG capture, 8-chip statistics
+cosim/    cocotb: the PYNQ driver running against the RTL
+scripts/  run_all.sh, puf_analysis.py (statistics + report), check_transcript.py,
+          puf_stats.py, health_cutoffs.py, yosys_estimate.sh
+vivado/   build_pynq_z2.tcl, sim_vivado.tcl (Vivado simulator), puf_sec_pins.xdc, puf_sec_ro.xdc
+pynq/     puf_pynq.py (driver), puf_campaign.py (measurement campaign), puf_demo.ipynb,
+          ascon_ref.py, puf_stats.py
+docs/     REGISTERS.md (register map, commands, error codes), STATISTICS.md (board
+          campaign + analysis protocol)
+report_sim/  statistical report of the 8 simulated chips (labelled SIMULATION)
+kat/      official Ascon test vectors (CC0)
+build/    logs of the runs reported above
+```
+
+## 8. How to use it
+
+**Re-run every simulation** (Linux or WSL, `sudo apt install iverilog`):
+```bash
+bash scripts/run_all.sh          # unit + system + SPI + statistics + transcript check
+pip install cocotb && python3 cosim/run_cosim.py   # driver co-simulation
+```
+
+**Simulate in Vivado** (xsim; same testbenches, RO physics model), from the project root:
+```bash
+vivado -mode batch -source vivado/sim_vivado.tcl -tclargs quick   # 5 testbenches
+vivado -mode batch -source vivado/sim_vivado.tcl -tclargs all     # + system test + 8-chip statistics
+vivado -mode gui   -source vivado/sim_vivado.tcl -tclargs gui tb_trng_cap   # waveforms
+```
+PASS/FAIL per testbench: `build/vivado_sim/summary.txt`.
+
+**Build the bitstream** (Vivado 2020.2+), in `vivado/`:
+```bash
+vivado -mode batch -source build_pynq_z2.tcl            # -> out/puf_sec.bit, out/puf_sec.hwh
+vivado -mode batch -source build_pynq_z2.tcl -tclargs norloc   # if RLOC is rejected
+```
+Check `out/timing.txt` (WNS ≥ 0 at 100 MHz) and `out/drc.txt` (the RO loops are
+allowed by `puf_sec_ro.xdc`). Real LUT/FF numbers: `out/utilization_hier.txt`.
+
+**Run on the board**: copy `puf_sec.bit`, `puf_sec.hwh` and everything in `pynq/` to
+the board, open `puf_demo.ipynb`, and follow it:
+1. SW0 **up**: calibrate and enroll, make the server table, measure the PUF and the TRNG.
+2. SW0 **down**: reload the overlay (power cycle) and BOOT from the helper file.
+3. Then AUTH, encrypt for the server, debug unlock, and the clock-tamper demo.
+4. Finally, try board 1's helper file on board 2: it must fail with ID_MISMATCH.
+
+**Statistics for the report**: follow `docs/STATISTICS.md` (enroll, 1000 PUF
+re-measurements, heating/cooling, 1000 power-ups, 4 M raw TRNG samples, restart
+matrix, 100 Mbit conditioned output, sensor runs, latency) with
+`pynq/puf_campaign.py`, then on a PC:
+```bash
+python3 scripts/puf_analysis.py board1/campaign_data board2/campaign_data board3/campaign_data -o report
+```
+
+**Optional MCU over SPI**: connect a 3.3 V MCU to PMOD JA:
+- JA1 = SCK, JA2 = MOSI, JA3 = MISO, JA4 = CS_N, plus GND
+- SPI mode 0, SCK ≤ 6 MHz
+- frame format is in `docs/REGISTERS.md`
+
+## 9. References
+
+- NIST SP 800-232, Ascon-Based Lightweight Cryptography Standards, Aug 2025. https://csrc.nist.gov/pubs/sp/800/232/final
+- A. Maiti, J. Casarona, L. McHale, P. Schaumont, "A Large Scale Characterization of RO-PUF," IEEE HOST 2010.
+- G. E. Suh, S. Devadas, "Physical Unclonable Functions for Device Authentication and Secret Key Generation," DAC 2007.
+- D. Najork et al., "Single engine architecture for hardware root of trust," J. Cryptographic Engineering, 2025.
+- I. Baturone, R. Román, Á. Corbacho, "A Unified Multibit PUF and TRNG based on Ring Oscillators for Secure IoT Devices," IEEE IoT Journal, 2022.
+- H. Yang et al., "TRNG-PUF Integration Utilizing Programmable Delay Logics on FPGAs," JSTS, 2024.
+- NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation, 2018.

@@ -1,0 +1,3 @@
+Official known-answer test vectors from https://github.com/ascon/ascon-c
+(crypto_aead/asconaead128 and crypto_hash/asconhash256), NIST SP 800-232 version.
+License: CC0 1.0 (public domain dedication), same as the ascon-c repository.

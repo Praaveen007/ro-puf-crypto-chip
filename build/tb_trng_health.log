@@ -1,0 +1,5 @@
+CHECK good LFSR source: 3000 samples, no health failure
+CHECK stuck-at source: caught by repetition count test
+CHECK 90% biased source: caught by adaptive proportion test
+RESULT: PASS
+tb/tb_trng_health.v:62: $finish called at 44255000 (1ps)

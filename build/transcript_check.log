@@ -1,0 +1,3 @@
+transcript records: AUTH x2, BOOT x1, DBG x1, ENC x5, ENROLL x2, HASH x1, PARAMS x1, RAND x1, SESSION x1
+spec checks: 36 ok, 0 mismatches
+RESULT: PASS

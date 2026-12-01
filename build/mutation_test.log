@@ -1,0 +1,9 @@
+caught : BOOT skips the ID check ->   FAIL  2 flipped bits in one W block -> E_ID_MISMATCH RESULT: FAIL (stopped at first failure) 
+caught : debug unlock keeps the keys ->   FAIL  correct token -> unlocked AND every key wiped first RESULT: FAIL (stopped at first failure) 
+caught : ECC never corrects ->   FAIL  1 flipped bit in W -> corrected by ECC RESULT: FAIL (stopped at first failure) 
+caught : sensor never alarms ->   FAIL  supply -6 percent -> alarm, keys wiped RESULT: FAIL (stopped at first failure) 
+caught : debug key visible on the bus ->   FAIL  full register-space read: no key word ever appears RESULT: FAIL (stopped at first failure) 
+caught : TRNG health tests disabled ->   FAIL  all ROs stuck -> RAND refused (E_TRNG health test) RESULT: FAIL (stopped at first failure) 
+caught : raw PUF data without factory pin ->   FAIL  CHAR (raw PUF data) without factory pin -> E_NOT_FACTORY RESULT: FAIL (stopped at first failure) 
+caught : TRNG capture readable in the field ->   FAIL  captured TRNG samples hidden without factory pin RESULT: FAIL (stopped at first failure) 
+mutants caught: 8 / 8

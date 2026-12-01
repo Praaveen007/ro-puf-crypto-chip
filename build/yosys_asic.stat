@@ -1,0 +1,35 @@
+
+15. Printing statistics.
+
+=== puf_sec_spi_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+   117837 wires
+   144331 wire bits
+     3564 public wires
+    27552 public wire bits
+       13 ports
+       13 port bits
+    57580 cells
+    14720   $_AND_
+       40   $_DFF_PP0_
+       29   $_DFF_P_
+     4247   $_MUX_
+    17083   $_NAND_
+     1453   $_NOR_
+      954   $_NOT_
+     3625   $_OR_
+       77   $_SDFFCE_PP0P_
+     3881   $_SDFFE_PN0P_
+        9   $_SDFFE_PN1P_
+     1386   $_SDFFE_PP0P_
+        1   $_SDFFE_PP1P_
+      966   $_SDFF_PN0_
+       39   $_SDFF_PP0_
+     1786   $_XNOR_
+     2118   $_XOR_
+     1062   $scopeinfo
+     3078   sky130_fd_sc_hd__buf_1
+     1026   sky130_fd_sc_hd__nand2_1
+

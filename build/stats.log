@@ -1,0 +1,7 @@
+condition ref done
+condition repeat done
+condition t+30 done
+condition t+60 done
+condition vdd-10% done
+RESULT: PASS (data written)
+tb/tb_puf_stats.v:61: $finish called at 13350440000000 (1fs)

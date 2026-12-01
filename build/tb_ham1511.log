@@ -1,0 +1,3 @@
+CHECK hamming: 2048 clean + 30720 single-error cases, 3360 double-error cases (3360 decode wrong as expected)
+RESULT: PASS
+tb/tb_ham1511.v:39: $finish called at 36128000 (1ps)

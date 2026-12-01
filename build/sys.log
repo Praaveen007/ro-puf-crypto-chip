@@ -1,0 +1,110 @@
+== 1. identity and access rules
+  PASS  ID register = 0x5EC00001
+  PASS  params: 512 PUF pairs, NB = 14
+  PASS  ENROLL without factory pin -> E_NOT_FACTORY
+  PASS  AUTH without key -> E_NO_KEY
+  PASS  unknown opcode -> E_BAD_CMD
+  PASS  CHAR (raw PUF data) without factory pin -> E_NOT_FACTORY
+  PASS  block push with no stream -> bus error flag
+== 2. factory enrollment of chip A
+  PASS  ENROLL with threshold 2000 -> E_FEW_STABLE (not enough stable pairs)
+        factory calibration: threshold 11 counts keeps the 226 most stable of 512 pairs
+  PASS  ENROLL chip A -> OK
+  PASS  key valid, debug key visible once
+        stable pairs = 229 of 512 (need >= 210)
+  PASS  device ID and debug key produced
+  PASS  KDBG readable right after ENROLL (factory)
+  PASS  KDBG gone after the next command
+  PASS  secret s and raw response wiped from registers
+== 3. boot (key reconstruction) after power cycle
+  PASS  no key after power-up
+  PASS  BOOT without helper data -> E_HELPER
+  PASS  BOOT with helper data -> OK
+  PASS  reconstructed ID equals enrolled ID
+        corrected blocks = 0, cycles = (see transcript)
+== 4. authentication (challenge -> response)
+  PASS  AUTH -> response
+  PASS  response = Ascon-AEAD128 tag (K_auth, challenge, 'A') [independent engine]
+  PASS  same challenge -> same response
+  PASS  different challenge -> different response
+== 5. encryption / decryption / hash / random
+  PASS  DEC of own ciphertext -> tag OK, plaintext restored
+  PASS  DEC with forged tag -> rejected, computed tag hidden
+  PASS  DEC of own ciphertext -> tag OK, plaintext restored
+  PASS  DEC with forged tag -> rejected, computed tag hidden
+  PASS  DEC of own ciphertext -> tag OK, plaintext restored
+  PASS  DEC with forged tag -> rejected, computed tag hidden
+  PASS  DEC of own ciphertext -> tag OK, plaintext restored
+  PASS  DEC with forged tag -> rejected, computed tag hidden
+  PASS  HASH of 37-byte message
+  PASS  RAND twice -> two different 256-bit values
+== 6. session key (server link without exporting the master key)
+  PASS  SESSION in the field -> key set internally, NOT exported
+  PASS  SESSION in factory mode -> exported for the server's table
+  PASS  ENC with the session key (ksel = 1)
+== 7. robustness of the PUF key
+  PASS  second power-up: same ID (jitter only)
+        dT = +20 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+  PASS  BOOT ok -> identical key (never a wrong key)
+        dT = +40 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+  PASS  BOOT ok -> identical key (never a wrong key)
+        dT = +60 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+  PASS  BOOT ok -> identical key (never a wrong key)
+        dT = +80 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+  PASS  BOOT ok -> identical key (never a wrong key)
+== 8. tampered helper data
+  PASS  1 flipped bit in W -> corrected by ECC
+  PASS  2 flipped bits in one W block -> E_ID_MISMATCH
+  PASS  flipped mask bit -> refused
+  PASS  modified stored ID -> E_ID_MISMATCH
+  PASS  bad helper header -> E_HELPER
+  PASS  original helper data -> OK again
+== 9. clone test: chip B with chip A's helper data
+  PASS  chip B cannot reproduce chip A's key (E_ID_MISMATCH)
+  PASS  chip B enrolled -> different ID
+  PASS  same challenge: chip B's response differs from chip A's
+== 10. PUF-locked debug port
+  PASS  debug register reads 0 while locked
+  PASS  UNLOCK without challenge -> E_NO_NONCE
+  PASS  DBG_CHAL -> chip nonce
+  PASS  wrong token -> E_BAD_TOKEN, still locked
+  PASS  nonce is single-use -> E_NO_NONCE
+  PASS  correct token -> unlocked AND every key wiped first
+  PASS  debug LED / scan-enable gate on
+  PASS  debug register readable while unlocked
+  PASS  BOOT refused while debug is open (E_DBG_ACTIVE)
+  PASS  DBG_LOCK -> locked again
+  PASS  BOOT works again after relock
+== 11. bus never exposes keys
+  PASS  full register-space read: no key word ever appears
+== 12. glitch / tamper sensor
+  PASS  normal conditions -> no alarm
+  PASS  slow drift 0 -> +30 C -> baseline follows, no alarm
+  PASS  BOOT at +30 C (sensor on) -> OK
+  PASS  supply -6 percent -> alarm, keys wiped
+  PASS  tamper LED on
+  PASS  commands refused while tampered (E_TAMPER)
+  PASS  CLR_TAMPER without factory pin refused
+  PASS  factory CLR_TAMPER
+  PASS  clock speed-up 100 -> 125 MHz -> alarm
+  PASS  attack during ENC -> operation aborted (E_TAMPER), key wiped
+== 13. entropy source failure and characterisation
+  PASS  all ROs stuck -> RAND refused (E_TRNG health test)
+  PASS  healthy source again -> RAND OK
+  PASS  CHAR (factory): raw counts of RO pair 0/1
+  PASS  TRNG_RAW (factory): 32 raw samples for entropy assessment
+  PASS  TRNG_CAP over AXI: 32768-word buffer, 4 words captured
+  PASS  CAP_IDX / CAP_DATA read the buffer back word by word
+  PASS  raw counts hidden again without factory pin
+  PASS  captured TRNG samples hidden without factory pin
+== 14. command handling
+  PASS  command while busy -> rejected flag
+  PASS  ABORT of an open stream -> E_ABORTED
+  PASS  ZEROIZE -> key gone
+  PASS  AUTH after ZEROIZE -> E_NO_KEY
+--------------------------------------------------------------
+chip A vs chip B (A's mask): 109 of 210 response bits differ
+checks passed: 83   failed: 0
+RESULT: PASS
+--------------------------------------------------------------
+tb/tb_puf_system.v:530: $finish called at 59450502000000 (1fs)

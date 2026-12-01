@@ -1,0 +1,17 @@
+  PASS  SPI read of ID register
+  PASS  SPI write/read round trip
+  PASS  SPI burst read (auto-increment)
+  PASS  scan chain disabled while debug is locked (pad = 1)
+  PASS  ENROLL over SPI
+  PASS  helper data, ID and debug key read over SPI (burst)
+  PASS  AUTH over SPI
+  PASS  after reset: no key
+  PASS  BOOT over SPI with helper burst-written -> same ID
+  PASS  same challenge -> same response after power cycle
+  PASS  ENC then DEC over SPI -> tag OK, plaintext back
+  PASS  valid token -> debug open, scan enabled, keys wiped
+  PASS  DBG_LOCK -> scan disabled again
+--------------------------------------------------------------
+SPI checks passed: 13   failed: 0
+RESULT: PASS
+tb/tb_puf_spi.v:97: $finish called at 12169575000000 (1fs)

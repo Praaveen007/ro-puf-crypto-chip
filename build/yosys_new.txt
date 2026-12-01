@@ -1,0 +1,11 @@
+Preparing to run yowasp-yosys. This might take a while...
+Warning: Encountered `translate_off' comment! Such legacy hot comments are supported by Yosys, but are not part of any formal language specification. Using a portable and standards-compliant construct such as `ifdef is recommended!
+Warning: at rtl/puf_sec_core.v:374.45-374.65: candiate for shiftadd optimization (shifting '\u_core.woff_w' by '$flatten\u_core.$add$rtl/puf_sec_core.v:373$7892_Y [11:5] - 512' bits) was ignored to avoid high resource usage, see help peepopt
+PYNQ-Z2 (xc7z020) estimate: LUT ~17684 of 53200, FF ~6508 of 106400
+Warning: Encountered `translate_off' comment! Such legacy hot comments are supported by Yosys, but are not part of any formal language specification. Using a portable and standards-compliant construct such as `ifdef is recommended!
+Warning: at rtl/puf_sec_core.v:374.45-374.65: candiate for shiftadd optimization (shifting '\u_core.woff_w' by '$flatten\u_core.$add$rtl/puf_sec_core.v:373$6769_Y [11:5] - 512' bits) was ignored to avoid high resource usage, see help peepopt
+ASIC (generic gates) estimate: ~57580 cells, of which ~6428 flip-flops and 4104 RO cells
+
+real	4m37.367s
+user	4m28.432s
+sys	0m2.431s

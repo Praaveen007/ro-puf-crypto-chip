@@ -1,0 +1,43 @@
+=== Hamming(15,11) exhaustive
+CHECK hamming: 2048 clean + 30720 single-error cases, 3360 double-error cases (3360 decode wrong as expected)
+RESULT: PASS
+=== RO measurement engine
+CHECK count scale: expected ~2560 counts per 1024-cycle window, last pair 2548 / 2558
+CHECK repeat: pair(4,5) 2540/2569 then 2539/2569
+CHECK supply -6%: RO0 2554 -> 2405 (sensor sees it), pair order kept = 1
+CHECK temperature +40C: 1 of 16 pair bits flipped (model)
+RESULT: PASS
+=== TRNG health tests
+CHECK good LFSR source: 3000 samples, no health failure
+CHECK stuck-at source: caught by repetition count test
+CHECK 90% biased source: caught by adaptive proportion test
+RESULT: PASS
+=== TRNG capture buffer (raw data for NIST SP 800-90B)
+RESULT: PASS
+=== SPI / microcontroller path (ASIC top)
+RESULT: PASS
+=== full system: 2 chips, every command and attack
+        factory calibration: threshold 11 counts keeps the 226 most stable of 512 pairs
+        stable pairs = 229 of 512 (need >= 210)
+        corrected blocks = 0, cycles = (see transcript)
+        dT = +20 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +40 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +60 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +80 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+chip A vs chip B (A's mask): 109 of 210 response bits differ
+RESULT: PASS
+=== transcript check against the Python Ascon reference
+transcript records: AUTH x2, BOOT x1, DBG x1, ENC x5, ENROLL x2, HASH x1, PARAMS x1, RAND x1, SESSION x1
+spec checks: 36 ok, 0 mismatches
+RESULT: PASS
+=== PUF statistics (8 simulated chips)
+chips: 8, pairs per chip: 256, keep fraction for the key: 0.44
+uniformity   : mean  48.8 %   (min 45.7, max 55.9)   ideal 50 %
+uniqueness   : mean  50.7 %   (min 45.7, max 54.7)   ideal 50 %
+bit-aliasing : mean  48.8 %   (sd 16.8)   ideal 50 %
+threshold    : keeps the top 44% of pairs -> 18..23 counts (per chip)
+reliability  : repeat   all pairs  99.95 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+reliability  : t+30     all pairs  95.61 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+reliability  : t+60     all pairs  91.60 %   stable pairs only  99.89 %   (worst chip flips 0.85 % of stable bits)
+reliability  : vdd-10%  all pairs  90.77 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+ALL SIMULATIONS PASSED

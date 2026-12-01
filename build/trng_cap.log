@@ -1,0 +1,30 @@
+== capture buffer present, size field
+  PASS  CAP_LEN[23:16] reports a 2^6-word buffer
+== factory pin required
+  PASS  TRNG_CAP without the factory pin -> NOT_FACTORY
+== full-buffer capture (CAP_LEN = 0)
+  PASS  TRNG_CAP completes with OK
+  PASS  exactly 64 words produced while capturing
+  PASS  cycles = 64 words x 32 samples x 8 clk (+ warm-up)
+  PASS  every buffer word equals the raw word, in order (contiguous)
+        ones: 1048 of 2048 raw bits (51 %)
+  PASS  raw bits not stuck (40..60 % ones)
+  PASS  no repeated consecutive words
+  PASS  no health-test failure on a healthy source
+== short capture (CAP_LEN = 5)
+  PASS  5 words captured
+  PASS  words 0..4 new, words 5..63 untouched
+  PASS  a restarted capture gives new data
+== CAP_DATA hidden outside factory mode
+  PASS  CAP_DATA reads 0 without the factory pin
+== dead entropy source
+  PASS  capture still completes (raw data is the point)
+  PASS  CAP_LEN[24] flags the failure, kind = RCT
+  PASS  flag clears on the next healthy capture
+== ASIC build (CAP_AW = 0)
+        ASIC core ERR = 2, STATUS st = 0
+  PASS  TRNG_CAP -> BAD_CMD when no buffer is built
+  PASS  CAP_LEN[23:16] = 0 on the ASIC build
+checks: 18, errors: 0
+RESULT: PASS
+tb/tb_trng_cap.v:160: $finish called at 270080000000 (1fs)

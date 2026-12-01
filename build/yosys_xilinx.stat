@@ -1,0 +1,33 @@
+
+13. Printing statistics.
+
+=== puf_sec_axi ===
+
+        +----------Local Count, excluding submodules.
+        | 
+    13006 wires
+    46301 wire bits
+     1258 public wires
+    12812 public wire bits
+       27 ports
+      119 port bits
+    25692 cells
+     1063   $scopeinfo
+        3   BUFG
+      181   CARRY4
+       40   FDCE
+     6458   FDRE
+       10   FDSE
+       73   IBUF
+       99   INV
+     3079   LUT1
+     3707   LUT2
+     1531   LUT3
+     2110   LUT4
+     4234   LUT5
+     3023   LUT6
+        2   MUXF7
+        1   MUXF8
+       46   OBUF
+       32   RAMB36E1
+

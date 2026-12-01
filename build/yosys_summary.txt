@@ -1,0 +1,2 @@
+PYNQ-Z2 (xc7z020) estimate: LUT ~17474 of 53200, FF ~6454 of 106400
+ASIC (generic gates) estimate: ~57552 cells, of which ~6374 flip-flops and 4104 RO cells

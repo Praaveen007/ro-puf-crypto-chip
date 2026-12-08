@@ -11,7 +11,7 @@
 
 module ro_array #(
     parameter integer NT       = 66,
-    parameter integer STAGES   = 4,
+    parameter integer STAGES   = 3,
     parameter integer SIM_CHIP = 0
 )(
     input  wire [NT-1:0] en,

@@ -39,8 +39,9 @@ module tb_ro_meas;
     real expct, dev;
     initial begin
         repeat (4) @(negedge clk); rst_n = 1;
-        // 1. window accuracy: count ~ win * 10ns / (2*hp) for nominal 250 MHz (+-6 sigma)
-        expct = 1024.0 * 10.0 / (2.0 * ro_env.hp_nom_ns);
+        // 1. window accuracy: count ~ win * 10ns / (2*hp) for nominal 250 MHz (+-6 sigma),
+        //    halved because ro_cell divides the loop by 2 (v4, DIV2 = 1)
+        expct = 1024.0 * 10.0 / (2.0 * ro_env.hp_nom_ns) / 2.0;
         maxdev = 0;
         for (k = 0; k < 16; k = k + 1) begin
             meas(2*k, 2*k+1, 0, xa, xb);

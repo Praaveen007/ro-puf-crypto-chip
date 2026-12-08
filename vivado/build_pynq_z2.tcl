@@ -4,7 +4,8 @@
 #   Zynq PS7 --M_AXI_GP0--> AXI interconnect --> puf_sec_axi (RTL module ref)
 #   board pins: SW0 = factory pin, LD0..3 = key/tamper/debug/busy,
 #               PMOD JA1..4 = SPI (SCK, MOSI, MISO, CS_N) for an external MCU
-# Output: vivado/out/puf_sec.bit + puf_sec.hwh (+ utilization/timing/power).
+# Output: vivado/out/puf_sec.bit + puf_sec.hwh (+ utilization/timing/power,
+#         ro_route_check.csv: every RO must be built and routed identically).
 #
 # usage (Vivado 2020.2 or newer), from this folder:
 #   vivado -mode batch -source build_pynq_z2.tcl
@@ -77,6 +78,23 @@ add_files -norecurse $wrapper
 set_property top puf_bd_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 
+# ---------------------------------------------------------------- synthesize, then fix the ROs
+# v4: every RO gets the same slice, BELs, pins (ro_place.tcl -> ro_loc.xdc)
+# and the same loop routing (ro_fixed_route.tcl, run just before route_design)
+launch_runs synth_1 -jobs 4
+wait_on_run synth_1
+if {[get_property PROGRESS [get_runs synth_1]] ne "100%"} {
+    error "synthesis failed - see $proj_dir/puf_sec.runs/synth_1/runme.log"
+}
+open_run synth_1
+source "$here/ro_place.tcl"
+close_design
+if {[llength [get_files -quiet ro_loc.xdc]] == 0} {
+    add_files -fileset constrs_1 -norecurse "$here/ro_loc.xdc"
+}
+set_property USED_IN_SYNTHESIS false [get_files ro_loc.xdc]
+set_property STEPS.ROUTE_DESIGN.TCL.PRE [file normalize "$here/ro_fixed_route.tcl"] [get_runs impl_1]
+
 # ---------------------------------------------------------------- implement
 launch_runs impl_1 -to_step write_bitstream -jobs 4
 wait_on_run impl_1
@@ -97,4 +115,7 @@ report_utilization -hierarchical -file "$out_dir/utilization_hier.txt"
 report_timing_summary            -file "$out_dir/timing.txt"
 report_power                     -file "$out_dir/power.txt"
 report_drc                       -file "$out_dir/drc.txt"
+set keep_pwd [pwd]; cd $out_dir
+source "$here/ro_route_check.tcl"     ;# writes ro_route_check.csv, prints the summary
+cd $keep_pwd
 puts "DONE: copy $out_dir/puf_sec.bit and puf_sec.hwh to the board"

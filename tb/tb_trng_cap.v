@@ -101,7 +101,8 @@ module tb_trng_cap;
         check(e == 8'd0, "TRNG_CAP completes with OK");
         check(nref == 64, "exactly 64 words produced while capturing");
         rd(CYC, d);
-        check(d >= 64 * 32 * 8 && d < 64 * 32 * 8 + 2000, "cycles = 64 words x 32 samples x 8 clk (+ warm-up)");
+        // + warm-up (1024) + up to one sensor measurement in progress (v4 window 1024)
+        check(d >= 64 * 32 * 8 && d < 64 * 32 * 8 + 3000, "cycles = 64 words x 32 samples x 8 clk (+ warm-up, + sensor)");
         mism = 0; ones = 0; same = 0;
         for (i = 0; i < 64; i = i + 1) begin
             wr(CAPIDX, i); rd(CAPDATA, d);

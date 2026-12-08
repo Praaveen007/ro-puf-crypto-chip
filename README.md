@@ -9,8 +9,17 @@ fingerprint (ring-oscillator PUF) at every power-up.
 
 The whole design is written in synthesizable Verilog-2001. It was simulated
 with Icarus Verilog and checked against the official NIST Ascon test vectors,
-and the PYNQ driver was co-simulated against the RTL. Vivado was **not** run
-here: synthesis, timing and the board run are your steps (section 8).
+and the PYNQ driver was co-simulated against the RTL. It has since been built in
+Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/README.md)**.
+
+**Board results so far (PYNQ-Z2, room temperature):**
+- Board 1 (v3, matched RO placement): 200 / 200 BOOTs, 0 corrected blocks, 0 / 63,000
+  key-bit errors; RO spread 6.3 % -> 2.3 % after the placement fix; uniformity 49.0 %.
+- Board 1 (v2): 1,000 / 1,000 BOOTs; 80 / 80 clock-step attacks detected with keys wiped;
+  raw TRNG about 0.73 bit/sample (Python estimators); SP 800-22 subset passed on 100 Mbit.
+- Board 2 (same bitstream): enrolled (227 stable pairs, its own ID); **clone test passed:
+  board 2 refuses board 1's helper data with ID_MISMATCH**. Uniqueness and a sensor
+  issue on board 2 are being measured.
 
 ---
 
@@ -161,9 +170,11 @@ tb/       unit tests, system test (2 chips, AXI), SPI test, TRNG capture, 8-chip
 cosim/    cocotb: the PYNQ driver running against the RTL
 scripts/  run_all.sh, puf_analysis.py (statistics + report), check_transcript.py,
           puf_stats.py, health_cutoffs.py, yosys_estimate.sh
-vivado/   build_pynq_z2.tcl, sim_vivado.tcl (Vivado simulator), puf_sec_pins.xdc, puf_sec_ro.xdc
+vivado/   build_pynq_z2.tcl, sim_vivado.tcl (Vivado simulator), puf_sec_pins.xdc, puf_sec_ro.xdc,
+          ro_place.tcl (matched RO placement -> ro_loc.xdc), ro_placement_report.tcl
 pynq/     puf_pynq.py (driver), puf_campaign.py (measurement campaign), puf_demo.ipynb,
-          ascon_ref.py, puf_stats.py
+          ascon_ref.py, puf_stats.py, nosensor.py (campaign with the tamper sensor off)
+hardware/ board measurements, Jupyter logs and screenshots (board 1 v2 and v3, board 2)
 docs/     REGISTERS.md (register map, commands, error codes), STATISTICS.md (board
           campaign + analysis protocol)
 report_sim/  statistical report of the 8 simulated chips (labelled SIMULATION)

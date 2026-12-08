@@ -5,3 +5,8 @@ __pycache__/
 .Xil/
 *.jou
 vivado_proj/
+
+# private: debug keys, factory database, CRP / session-key tables
+factory_secret*.json
+factory_db*.json
+crp_board*.json

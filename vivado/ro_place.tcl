@@ -1,29 +1,34 @@
 #-----------------------------------------------------------------------------
-# ro_place.tcl - matched placement for the ring-oscillator pairs (PYNQ-Z2)
+# ro_place.tcl - matched placement for the ring oscillators (PYNQ-Z2), v4
 #
-# Why: ro_placement.csv + board-1 data showed the RO speed depends on WHERE
-# Vivado put it: ROs in odd-X slices (right slice of a CLB) ran ~7.6 % faster
-# than ROs in even-X slices. 276 of 512 pairs mixed an odd and an even slice,
-# so their bit was decided by the layout, not by the silicon.
+# History
+#   v3: every RO in an odd-X SLICEL with the same BELs and LUT pins, pairs in
+#       vertically adjacent slices, orientation alternating. This removed the
+#       slice-type clusters, but two boards with the same bitstream still had
+#       pair gaps that were 96 % the same: each RO's speed was set by its
+#       routing (and by the long wire to the measurement multiplexer).
+#   v4: same site rules, plus the divide-by-2 cells of rtl/ro_cell.v
+#       (inverter LUT + flip-flop) in the same slice, so the loop only drives
+#       cells inside its own slice. The loop routing itself is then copied
+#       from one reference RO to all others by ro_fixed_route.tcl.
 #
-# Fix: every RO goes into the same kind of site (odd-X SLICEL, same BELs,
-# same LUT input pins), and the two ROs of a pair sit in vertically adjacent
-# slices of the same column. Pair orientation alternates (A below / A above)
-# so any small top/bottom effect cancels across the key.
+# Slice use per RO (same in every RO):
+#   D6LUT = NAND  (LOCK_PINS I0:A2 = en, I1:A1 = loop)
+#   C6LUT = buffer 1, B6LUT = buffer 2   (LOCK_PINS I0:A1)
+#   A6LUT = divider inverter            (LOCK_PINS I0:A1)
+#   AFF   = divider flip-flop (clock = loop node, D = A6LUT output)
 #
-# Use (once):
-#   1. Open the project, Flow Navigator > Open Synthesized Design
-#   2. Tcl Console:  source <path>/ro_place.tcl
-#   3. It writes ro_loc.xdc next to this script. Add it to the project
-#      (Add Sources > Add constraints), use the new puf_sec_ro.xdc (no pblock),
-#      then Run Implementation + Generate Bitstream.
+# Use (open the SYNTHESIZED design first):
+#   source <path>/ro_place.tcl
+# It writes ro_loc.xdc next to this script; add it to the constraint set
+# (replace the v3 file). build_pynq_z2.tcl does all of this automatically.
 #-----------------------------------------------------------------------------
 set here   [file dirname [file normalize [info script]]]
 set out    [file join $here ro_loc.xdc]
-set REGIONS {X0Y1 X1Y1}          ;# same regions Vivado used before
-set CX 66 ; set CY 76            ;# centre of the old RO area
+set REGIONS {X0Y1 X1Y1}          ;# same regions as v3
+set CX 66 ; set CY 76            ;# centre of the RO area
 
-# ---- 1. find the RO cells (same search as ro_placement_report.tcl)
+# ---- 1. find the RO cells
 set nands [get_cells -hierarchical -filter {NAME =~ *u_ro/g_ro[*].u_ro/u_nand}]
 if {[llength $nands] == 0} {
     set nands [get_cells -hierarchical -filter {NAME =~ *g_ro*u_nand}]
@@ -31,12 +36,18 @@ if {[llength $nands] == 0} {
 set nro [llength $nands]
 puts "ROs found: $nro"
 if {$nro < 2} { error "no RO cells found - open the SYNTHESIZED design first" }
-array unset NAND; array unset BUFS
+array unset NAND; array unset BUFS; array unset INV; array unset DIV
 foreach n $nands {
     if {![regexp {g_ro\[(\d+)\]} $n -> idx]} { continue }
     set NAND($idx) $n
     set parent [string range $n 0 [expr {[string last "/u_nand" $n] - 1}]]
-    set BUFS($idx) [lsort [get_cells -quiet -hierarchical -filter "NAME =~ ${parent}/g_buf*"]]
+    # g_buf[1], g_buf[2] -> sorted so buffer 1 comes first
+    set BUFS($idx) [lsort -dictionary [get_cells -quiet -hierarchical -filter "NAME =~ ${parent}/g_buf*"]]
+    set INV($idx)  [get_cells -quiet -hierarchical -filter "NAME =~ ${parent}/g_div*u_inv"]
+    set DIV($idx)  [get_cells -quiet -hierarchical -filter "NAME =~ ${parent}/g_div*u_div"]
+    if {[llength $BUFS($idx)] != 2 || [llength $INV($idx)] != 1 || [llength $DIV($idx)] != 1} {
+        error "RO $idx: expected 2 buffers + 1 inverter + 1 flip-flop (v4 ro_cell.v, STAGES = 3, DIV2 = 1); found [llength $BUFS($idx)] / [llength $INV($idx)] / [llength $DIV($idx)]"
+    }
 }
 
 # ---- 2. candidate site pairs: odd-X SLICEL at (X,Y) and (X,Y+1), Y even
@@ -56,31 +67,30 @@ set cand [lsort -integer -index 0 $cand]
 set npairs [expr {($nro + 1) / 2}]
 puts "site pairs available: [llength $cand], needed: $npairs"
 if {[llength $cand] < $npairs} { error "not enough odd-X SLICEL pairs - add a clock region to REGIONS" }
-# keep the chosen pairs in a tidy order (column, then row)
 set use [lsort -integer -index 2 [lrange $cand 0 [expr {$npairs-1}]]]
 set use [lsort -integer -index 1 $use]
 
 # ---- 3. write the constraints
+proc put_cell {f cell bel site pins} {
+    puts $f "set_property BEL $bel \[get_cells {$cell}\]"
+    puts $f "set_property LOC $site \[get_cells {$cell}\]"
+    if {$pins ne ""} { puts $f "set_property LOCK_PINS {$pins} \[get_cells {$cell}\]" }
+}
 set f [open $out w]
-puts $f "## ro_loc.xdc - generated by ro_place.tcl ([clock format [clock seconds] -format {%Y-%m-%d %H:%M}])"
+puts $f "## ro_loc.xdc - generated by ro_place.tcl v4 ([clock format [clock seconds] -format {%Y-%m-%d %H:%M}])"
 puts $f "## $nro ROs, $npairs pairs, all in odd-X SLICEL, pair = vertically adjacent slices"
-set bufbel {A6LUT B6LUT C6LUT}
+puts $f "## per RO: D6LUT NAND, C6LUT/B6LUT buffers, A6LUT divider inverter, AFF divider"
 for {set p 0} {$p < $npairs} {incr p} {
     lassign [lindex $use $p] d x y
     set lo "SLICE_X${x}Y${y}" ; set hi "SLICE_X${x}Y[expr {$y+1}]"
     if {$p % 2} { set sa $hi; set sb $lo } else { set sa $lo; set sb $hi }
     foreach {idx site} [list [expr {2*$p}] $sa [expr {2*$p+1}] $sb] {
         if {![info exists NAND($idx)]} { continue }
-        puts $f "set_property BEL D6LUT \[get_cells {$NAND($idx)}\]"
-        puts $f "set_property LOC $site \[get_cells {$NAND($idx)}\]"
-        puts $f "set_property LOCK_PINS {I0:A2 I1:A1} \[get_cells {$NAND($idx)}\]"
-        set k 0
-        foreach b $BUFS($idx) {
-            puts $f "set_property BEL [lindex $bufbel $k] \[get_cells {$b}\]"
-            puts $f "set_property LOC $site \[get_cells {$b}\]"
-            puts $f "set_property LOCK_PINS {I0:A1} \[get_cells {$b}\]"
-            incr k
-        }
+        put_cell $f $NAND($idx)              D6LUT $site {I0:A2 I1:A1}
+        put_cell $f [lindex $BUFS($idx) 0]   C6LUT $site {I0:A1}
+        put_cell $f [lindex $BUFS($idx) 1]   B6LUT $site {I0:A1}
+        put_cell $f [lindex $INV($idx) 0]    A6LUT $site {I0:A1}
+        put_cell $f [lindex $DIV($idx) 0]    AFF   $site ""
     }
 }
 close $f

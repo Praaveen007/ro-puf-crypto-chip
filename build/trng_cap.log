@@ -5,9 +5,9 @@
 == full-buffer capture (CAP_LEN = 0)
   PASS  TRNG_CAP completes with OK
   PASS  exactly 64 words produced while capturing
-  PASS  cycles = 64 words x 32 samples x 8 clk (+ warm-up)
+  PASS  cycles = 64 words x 32 samples x 8 clk (+ warm-up, + sensor)
   PASS  every buffer word equals the raw word, in order (contiguous)
-        ones: 1048 of 2048 raw bits (51 %)
+        ones: 1051 of 2048 raw bits (51 %)
   PASS  raw bits not stuck (40..60 % ones)
   PASS  no repeated consecutive words
   PASS  no health-test failure on a healthy source
@@ -27,4 +27,4 @@
   PASS  CAP_LEN[23:16] = 0 on the ASIC build
 checks: 18, errors: 0
 RESULT: PASS
-tb/tb_trng_cap.v:160: $finish called at 270080000000 (1fs)
+tb/tb_trng_cap.v:161: $finish called at 293120000000 (1fs)

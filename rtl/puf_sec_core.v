@@ -30,7 +30,7 @@
 module puf_sec_core #(
     parameter integer N_RO      = 1024,  // PUF ROs (even); P = N_RO/2 pairs
     parameter integer NB        = 14,    // Hamming blocks; secret = 11*NB bits
-    parameter integer STAGES    = 4,
+    parameter integer STAGES    = 3,
     parameter integer K_TRNG    = 16,
     parameter integer TRNG_DIV  = 8,
     parameter integer UNROLL    = 2,
@@ -38,7 +38,7 @@ module puf_sec_core #(
     parameter integer DEF_THR   = 8,
     parameter integer DEF_SEN   = 1,
     parameter integer DEF_SPER  = 4096,
-    parameter integer DEF_SWIN  = 256,
+    parameter integer DEF_SWIN  = 1024,
     parameter integer DEF_SSH   = 5,
     parameter integer SIM_CHIP  = 0,
     parameter integer CAP_AW    = 0      // TRNG capture buffer: 2^CAP_AW x 32 b (0 = none; FPGA: 15)

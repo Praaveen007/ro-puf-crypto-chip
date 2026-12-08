@@ -14,4 +14,4 @@
 --------------------------------------------------------------
 SPI checks passed: 13   failed: 0
 RESULT: PASS
-tb/tb_puf_spi.v:97: $finish called at 12169575000000 (1fs)
+tb/tb_puf_spi.v:97: $finish called at 12181375000000 (1fs)

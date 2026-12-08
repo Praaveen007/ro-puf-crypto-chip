@@ -10,3 +10,5 @@ vivado_proj/
 factory_secret*.json
 factory_db*.json
 crp_board*.json
+build/mutants/
+build/cosim/

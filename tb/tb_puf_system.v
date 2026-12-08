@@ -498,7 +498,8 @@ module tb_puf_system;
         facA = 1; repeat (4) @(negedge clk);
         wr(0, R_CHARIDX, {16'd1, 16'd0});
         cmd(0, OP_CHAR, e); rd(0, R_CHARA, v); rd(0, R_CHARB, v2);
-        check(e == 0 && v > 1000 && v2 > 1000, "CHAR (factory): raw counts of RO pair 0/1");
+        // 512-cycle window, 250 MHz model loop divided by 2 in ro_cell (v4): about 640 counts
+        check(e == 0 && v > 500 && v2 > 500, "CHAR (factory): raw counts of RO pair 0/1");
         cmd(0, OP_TRNG_RAW, e); rd(0, R_TRNGRAW, v);
         check(e == 0, "TRNG_RAW (factory): 32 raw samples for entropy assessment");
         wr(0, 10'h0EC, 32'd4); cmd(0, 8'h11, e); rd(0, 10'h0EC, v);

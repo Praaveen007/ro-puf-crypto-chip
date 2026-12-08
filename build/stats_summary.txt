@@ -1,9 +1,9 @@
 chips: 8, pairs per chip: 256, keep fraction for the key: 0.44
-uniformity   : mean  48.8 %   (min 45.7, max 55.9)   ideal 50 %
-uniqueness   : mean  50.7 %   (min 45.7, max 54.7)   ideal 50 %
-bit-aliasing : mean  48.8 %   (sd 16.8)   ideal 50 %
-threshold    : keeps the top 44% of pairs -> 18..23 counts (per chip)
-reliability  : repeat   all pairs  99.95 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
-reliability  : t+30     all pairs  95.61 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
-reliability  : t+60     all pairs  91.60 %   stable pairs only  99.89 %   (worst chip flips 0.85 % of stable bits)
-reliability  : vdd-10%  all pairs  90.77 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+uniformity   : mean  48.0 %   (min 44.9, max 55.5)   ideal 50 %
+uniqueness   : mean  50.4 %   (min 45.7, max 55.5)   ideal 50 %
+bit-aliasing : mean  48.0 %   (sd 17.0)   ideal 50 %
+threshold    : keeps the top 44% of pairs -> 9..12 counts (per chip)
+reliability  : repeat   all pairs  98.39 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+reliability  : t+30     all pairs  95.85 %   stable pairs only 100.00 %   (worst chip flips 0.00 % of stable bits)
+reliability  : t+60     all pairs  91.94 %   stable pairs only  99.68 %   (worst chip flips 0.89 % of stable bits)
+reliability  : vdd-10%  all pairs  91.16 %   stable pairs only  99.81 %   (worst chip flips 1.55 % of stable bits)

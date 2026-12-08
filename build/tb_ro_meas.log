@@ -1,6 +1,6 @@
-CHECK count scale: expected ~2560 counts per 1024-cycle window, last pair 2548 / 2558
-CHECK repeat: pair(4,5) 2540/2569 then 2539/2569
-CHECK supply -6%: RO0 2554 -> 2405 (sensor sees it), pair order kept = 1
+CHECK count scale: expected ~1280 counts per 1024-cycle window, last pair 1274 / 1279
+CHECK repeat: pair(4,5) 1270/1284 then 1269/1285
+CHECK supply -6%: RO0 1277 -> 1203 (sensor sees it), pair order kept = 1
 CHECK temperature +40C: 1 of 16 pair bits flipped (model)
 RESULT: PASS
-tb/tb_ro_meas.v:82: $finish called at 555580000000 (1fs)
+tb/tb_ro_meas.v:83: $finish called at 555580000000 (1fs)

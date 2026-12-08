@@ -17,9 +17,16 @@ Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/READM
   key-bit errors; RO spread 6.3 % -> 2.3 % after the placement fix; uniformity 49.0 %.
 - Board 1 (v2): 1,000 / 1,000 BOOTs; 80 / 80 clock-step attacks detected with keys wiped;
   raw TRNG about 0.73 bit/sample (Python estimators); SP 800-22 subset passed on 100 Mbit.
-- Board 2 (same bitstream): enrolled (227 stable pairs, its own ID); **clone test passed:
-  board 2 refuses board 1's helper data with ID_MISMATCH**. Uniqueness and a sensor
-  issue on board 2 are being measured.
+- Board 2 (same bitstream): enrolled (227 stable pairs, its own ID); board 2 refuses
+  board 1's helper data (ID_MISMATCH).
+- **Two boards, same v3 bitstream: uniqueness fails.** The pair gaps of the two boards
+  are 96 % the same (correlation 0.959, inter-board Hamming distance 26.2 %), and
+  board 1 **accepted** board 2's helper data (5 corrected blocks). The bits follow the
+  layout, not the silicon. v4 fixes the cause (identical ROs with copied, fixed loop
+  routing): [docs/V4_BUILD.md](docs/V4_BUILD.md). Analysis: `scripts/uniq_boards.py`.
+- The PL clock on both boards is 62.5 MHz (measured), not 100 MHz; times below are
+  corrected. A rare tamper-sensor false alarm on board 2 was traced to the baseline
+  rounding and is fixed in v4.
 
 ---
 
@@ -95,16 +102,19 @@ All runs are reproducible with `scripts/run_all.sh`; logs are in `build/`.
 | Lint (Verilator -Wall, ASIC variant) | no errors, no latches, no multiple drivers (only width / unused-signal notes) | clean |
 
 Selected outcomes from the system test:
-- Factory calibration chose a threshold of 11 counts, keeping 229 stable pairs out of 512 (210 needed).
+- Factory calibration chose a threshold of 5 counts, keeping the 226 most stable pairs out of 512 (210 needed).
 - BOOT reproduced the key at +20, +40, +60 and +80 C (0 corrected blocks).
 - Chip B, booted with chip A's helper data, was refused (ID_MISMATCH).
-- Chip A and chip B differ in 109 of 210 response bits (52 %).
+- Chip A and chip B differ in 107 of 210 response bits (51 %).
 - Every attack listed in the table raised the tamper flag and wiped the keys.
 
-Timing at 100 MHz:
-- BOOT takes about 512 x (window + 16) cycles, i.e. ~21 ms with the 4096-cycle FPGA window.
-- ENROLL takes the same plus ~0.1 ms of TRNG.
-- AUTH takes under 1 microsecond (UNROLL = 2).
+Timing (cycle counts from the simulation and the boards; times at the measured
+board clock of 62.5 MHz):
+- BOOT takes about 512 x (window + 16) cycles = 2.1 M cycles, i.e. ~34 ms with the
+  4096-cycle FPGA window (21 ms at 100 MHz).
+- ENROLL takes the same plus ~0.15 ms of TRNG.
+- AUTH takes 23 cycles = 0.37 microseconds (UNROLL = 2).
+- RAND (256 bits) takes about 148 microseconds, about 1.7 Mbit/s.
 
 ### Size (Yosys estimates, before Vivado / OpenLane)
 
@@ -117,16 +127,23 @@ Timing at 100 MHz:
 
 | Metric | Value | Ideal |
 |---|---|---|
-| uniformity (fraction of 1s) | 48.8 % (45.7 - 55.9) | 50 % |
-| uniqueness (chip-to-chip Hamming distance) | 50.7 % (45.7 - 54.7) | 50 % |
-| bit-aliasing | 48.8 % (sd 16.8) | 50 % |
-| reliability, repeated measurement | 99.95 % all pairs, **100 %** of key pairs | 100 % |
-| reliability, +30 C | 95.6 % all pairs, **100 %** of key pairs | 100 % |
-| reliability, +60 C | 91.6 % all pairs, **99.9 %** of key pairs | 100 % |
-| reliability, supply -10 % | 90.8 % all pairs, **100 %** of key pairs | 100 % |
+| uniformity (fraction of 1s) | 48.0 % (44.9 - 55.5) | 50 % |
+| uniqueness (chip-to-chip Hamming distance) | 50.4 % (45.7 - 55.5) | 50 % |
+| bit-aliasing | 48.0 % (sd 17.0) | 50 % |
+| reliability, repeated measurement | 98.4 % all pairs, **100 %** of key pairs | 100 % |
+| reliability, +30 C | 95.9 % all pairs, **100 %** of key pairs | 100 % |
+| reliability, +60 C | 91.9 % all pairs, **99.7 %** of key pairs | 100 % |
+| reliability, supply -10 % | 91.2 % all pairs, **99.8 %** of key pairs | 100 % |
 
 "Key pairs" = the 44 % most stable pairs chosen at enrollment. This selection is
 why the key survives conditions where ~9 % of raw bits flip.
+
+These are the v4 numbers: the divide-by-2 flip-flop halves the counts (about 1,280 per
+1,024-cycle window in the model), so a 1-count quantisation step is twice as large and
+the raw-bit reliability is slightly lower than in v3 (99.95 % on repeat). On the board
+the window is 4,096 cycles, about 8,000 or more counts. The simulated chips differ only
+by modelled silicon variation, so their uniqueness (50.4 %) is the target the boards
+must reach; with v3 two real boards gave 26.2 % (`hardware/README.md`).
 
 `report_sim/report.md` is the full statistical report of these 8 simulated chips
 (made by `scripts/puf_analysis.py`, the same script you will run on board data).
@@ -142,7 +159,7 @@ table measured on real boards** (notebook section 2 produces it with the same
    industrial temperature range, use a stronger code (e.g. BCH or concatenated
    repetition + Hamming) sized from your measured bit-error rate.
 2. **Sensor speed.** It detects supply, temperature and clock-frequency changes
-   that last at least a sensor window (≈2.5 µs at 100 MHz). Single-cycle clock
+   that last at least a sensor window (1,024 cycles, ≈16 µs at 62.5 MHz). Single-cycle clock
    glitches or nanosecond voltage spikes need a delay-line (TDC) sensor (future work).
 3. **TRNG entropy** of 0.5 bit/sample is an assumption until you run the NIST
    SP 800-90B tool on board data. The FPGA build captures 1,048,576 consecutive
@@ -154,7 +171,12 @@ table measured on real boards** (notebook section 2 produces it with the same
 6. **Helper-data attacks**: helper data is bound into the key and checked via the
    ID, but adaptive helper-data manipulation attacks on code-offset schemes are an
    active research topic; cite and discuss them.
-7. **FPGA placement** (RLOC, Pblock) is untested in Vivado; fallback options are given.
+7. **FPGA uniqueness.** With v3 (matched placement, free routing) two boards gave
+   pair gaps that were 96 % the same, and one clone test direction was accepted
+   (`hardware/README.md`). v4 makes every RO identical, including its loop routing
+   (`docs/V4_BUILD.md`); it is built and checked by `vivado/ro_route_check.tcl` but
+   not yet measured on boards. On an ASIC the same rule applies: the RO cell must be
+   one hard macro with identical internal wiring.
 8. **Vivado simulator script** (`vivado/sim_vivado.tcl`) was written for xsim but
    could not be run here (no Vivado licence in the build environment); the same
    testbenches pass in Icarus. If xsim reports an error, the log is in
@@ -169,14 +191,16 @@ rtl/      ro_cell, ro_array, ro_meas, ro_trng, ro_sensor, ham1511, puf_sec_core,
 tb/       unit tests, system test (2 chips, AXI), SPI test, TRNG capture, 8-chip statistics
 cosim/    cocotb: the PYNQ driver running against the RTL
 scripts/  run_all.sh, puf_analysis.py (statistics + report), check_transcript.py,
-          puf_stats.py, health_cutoffs.py, yosys_estimate.sh
+          puf_stats.py, health_cutoffs.py, yosys_estimate.sh,
+          uniq_boards.py (two boards, same bitstream: silicon or layout?)
 vivado/   build_pynq_z2.tcl, sim_vivado.tcl (Vivado simulator), puf_sec_pins.xdc, puf_sec_ro.xdc,
-          ro_place.tcl (matched RO placement -> ro_loc.xdc), ro_placement_report.tcl
+          ro_place.tcl (matched RO placement -> ro_loc.xdc), ro_placement_report.tcl,
+          ro_fixed_route.tcl (same loop routing for every RO), ro_route_check.tcl
 pynq/     puf_pynq.py (driver), puf_campaign.py (measurement campaign), puf_demo.ipynb,
           ascon_ref.py, puf_stats.py, nosensor.py (campaign with the tamper sensor off)
 hardware/ board measurements, Jupyter logs and screenshots (board 1 v2 and v3, board 2)
 docs/     REGISTERS.md (register map, commands, error codes), STATISTICS.md (board
-          campaign + analysis protocol)
+          campaign + analysis protocol), V4_BUILD.md (v4 Vivado build + two-board test)
 report_sim/  statistical report of the 8 simulated chips (labelled SIMULATION)
 kat/      official Ascon test vectors (CC0)
 build/    logs of the runs reported above
@@ -198,20 +222,24 @@ vivado -mode gui   -source vivado/sim_vivado.tcl -tclargs gui tb_trng_cap   # wa
 ```
 PASS/FAIL per testbench: `build/vivado_sim/summary.txt`.
 
-**Build the bitstream** (Vivado 2020.2+), in `vivado/`:
+**Build the bitstream** (Vivado 2020.2+). Step-by-step guide with the checks,
+including the GUI flow for an existing project: [docs/V4_BUILD.md](docs/V4_BUILD.md).
+In `vivado/`:
 ```bash
 vivado -mode batch -source build_pynq_z2.tcl            # -> out/puf_sec.bit, out/puf_sec.hwh
 vivado -mode batch -source build_pynq_z2.tcl -tclargs norloc   # if RLOC is rejected
 ```
-Check `out/timing.txt` (WNS ≥ 0 at 100 MHz) and `out/drc.txt` (the RO loops are
-allowed by `puf_sec_ro.xdc`). Real LUT/FF numbers: `out/utilization_hier.txt`.
+Check `out/timing.txt` (WNS ≥ 0), `out/drc.txt` (the RO loops are allowed by
+`puf_sec_ro.xdc`) and the last lines of the log: `ro_route_check.tcl` must report every
+RO identical (`out/ro_route_check.csv`). Real LUT/FF numbers: `out/utilization_hier.txt`.
 
 **Run on the board**: copy `puf_sec.bit`, `puf_sec.hwh` and everything in `pynq/` to
 the board, open `puf_demo.ipynb`, and follow it:
 1. SW0 **up**: calibrate and enroll, make the server table, measure the PUF and the TRNG.
 2. SW0 **down**: reload the overlay (power cycle) and BOOT from the helper file.
 3. Then AUTH, encrypt for the server, debug unlock, and the clock-tamper demo.
-4. Finally, try board 1's helper file on board 2: it must fail with ID_MISMATCH.
+4. Finally, try board 1's helper file on board 2 and board 2's on board 1: both must
+   fail with ID_MISMATCH.
 
 **Statistics for the report**: follow `docs/STATISTICS.md` (enroll, 1000 PUF
 re-measurements, heating/cooling, 1000 power-ups, 4 M raw TRNG samples, restart

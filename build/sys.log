@@ -8,10 +8,10 @@
   PASS  block push with no stream -> bus error flag
 == 2. factory enrollment of chip A
   PASS  ENROLL with threshold 2000 -> E_FEW_STABLE (not enough stable pairs)
-        factory calibration: threshold 11 counts keeps the 226 most stable of 512 pairs
+        factory calibration: threshold 5 counts keeps the 226 most stable of 512 pairs
   PASS  ENROLL chip A -> OK
   PASS  key valid, debug key visible once
-        stable pairs = 229 of 512 (need >= 210)
+        stable pairs = 257 of 512 (need >= 210)
   PASS  device ID and debug key produced
   PASS  KDBG readable right after ENROLL (factory)
   PASS  KDBG gone after the next command
@@ -103,8 +103,8 @@
   PASS  ZEROIZE -> key gone
   PASS  AUTH after ZEROIZE -> E_NO_KEY
 --------------------------------------------------------------
-chip A vs chip B (A's mask): 109 of 210 response bits differ
+chip A vs chip B (A's mask): 107 of 210 response bits differ
 checks passed: 83   failed: 0
 RESULT: PASS
 --------------------------------------------------------------
-tb/tb_puf_system.v:530: $finish called at 59450502000000 (1fs)
+tb/tb_puf_system.v:531: $finish called at 60624862000000 (1fs)

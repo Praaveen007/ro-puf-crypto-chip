@@ -381,7 +381,7 @@ def t_sensor_clock(c):
         for fs in targets:
             clk.fclk0_mhz = 100.0
             ch.clear_tamper()
-            ch.sensor(True, period=c.a.period, shift=5, window=256)
+            ch.sensor(True, period=c.a.period, shift=5, window=c.a.swin)
             if hp:
                 try:
                     ch.boot(hp["helper"])
@@ -449,12 +449,21 @@ def main():
     p.add_argument("--poll", type=float, default=1.0)
     p.add_argument("--period", type=int, default=4096, help="sensor period (cycles)")
     p.add_argument("--trials", type=int, default=20)
+    p.add_argument("--swin", type=int, default=1024, help="sensor measurement window (cycles)")
     a = p.parse_args()
     OUT = a.out
     os.makedirs(OUT, exist_ok=True)
     c = Ctx(a)
     if c.xadc.dev is None and not a.mock:
         print("note: XADC not found under /sys/bus/iio - temperature will be NaN")
+    # record the PL clock: all cycle counts and windows are in FCLK0 cycles
+    try:
+        fclk = c.clocks.fclk0_mhz
+        print(f"FCLK0 = {fclk:.3f} MHz")
+        with open(os.path.join(OUT, "clock.txt"), "a") as fh:
+            fh.write(f"{now()} board {a.board} task {a.task} FCLK0_MHz {fclk:.3f}\n")
+    except Exception as ex:
+        print(f"note: could not read FCLK0 ({ex})")
     tasks = dict(enroll=t_enroll, puf=t_puf, boot=t_boot, trng=t_trng, restart=t_restart, rand=t_rand,
                  timing=t_timing)
     tasks["sensor-idle"] = t_sensor_idle

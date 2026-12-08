@@ -316,7 +316,9 @@ class PufChip:
         self._cmd("DBG_LOCK")
 
     # ------------------------------------------------------------ tamper sensor
-    def sensor(self, enable=True, period=4096, shift=5, window=256):
+    def sensor(self, enable=True, period=4096, shift=5, window=1024):
+        # window 1024 = v4 hardware default (DEF_SWIN); 256 gave rare false alarms
+        # on board 2 with the v3 rounding (see hardware/README.md)
         self._w(SENS_WIN, window)
         self._w(SENS_CFG, (period << 16) | (shift << 4) | int(enable))
 

@@ -6,8 +6,14 @@
 // baseline:
 //   * the first reading after arming becomes the baseline (calibration)
 //   * alarm if |count - baseline| > baseline >> SHIFT  (SHIFT 5 = 3.1 %)
-//   * otherwise the baseline follows slowly (baseline += diff >>> TRACK),
-//     so normal temperature drift does not trigger the alarm
+//   * otherwise the baseline follows slowly (baseline moves by |diff| >> TRACK
+//     towards the reading, rounded towards zero in both directions), so
+//     normal temperature drift does not trigger the alarm. Differences below
+//     2^TRACK counts leave the baseline unchanged; with the default window
+//     (1,024 cycles) this dead band is far below the alarm threshold.
+//     v4: v3 used diff >>> TRACK, which rounds negative steps down and
+//     positive steps to zero, so the baseline crept below the readings and
+//     caused rare false alarms (seen on PYNQ-Z2 board 2).
 // A count change means the RO slowed/sped up (supply or temperature
 // tampering) or the system clock that sets the window was tampered with.
 // Disturbances much shorter than WIN are averaged out (see README limits).
@@ -52,12 +58,11 @@ module ro_sensor #(
 
     wire [CW-1:0] base   = which ? base1 : base0;
     wire          cal    = which ? cal1 : cal0;
-    wire [CW:0]   diff_p = {1'b0, eng_cnt} - {1'b0, base};
     wire          neg    = (eng_cnt < base);
     wire [CW-1:0] absd   = neg ? (base - eng_cnt) : (eng_cnt - base);
     wire [CW-1:0] thr    = base >> cfg_shift;
-    // signed EMA step: diff >>> TRACK
-    wire signed [CW:0] step = $signed(diff_p) >>> TRACK;
+    // EMA step, symmetric: |diff| >> TRACK, applied towards the reading
+    wire [CW-1:0] mag    = absd >> TRACK;
 
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -90,8 +95,8 @@ module ro_sensor #(
                 end else if (absd > thr) begin
                     alarm <= 1'b1;
                 end else begin
-                    if (which) base1 <= base1 + step[CW-1:0];
-                    else       base0 <= base0 + step[CW-1:0];
+                    if (which) base1 <= neg ? (base1 - mag) : (base1 + mag);
+                    else       base0 <= neg ? (base0 - mag) : (base0 + mag);
                 end
                 which <= ~which;
             end

@@ -56,8 +56,12 @@ with the v3 shared (layout) part. The v4 bits follow the board's own silicon.
   boards with the same value. Fix (v4.1): move these two ROs to free slices, or exclude
   pairs whose routing was not fixed.
 - A smaller shared part remains (spread 0.67 % shared vs 0.54 % specific without those
-  two pairs). It is not a smooth gradient over the RO index (an 8-pair moving average
-  explains 11 % of it); the per-RO site and tile-type data in `ro_route_check.csv` is
-  the next thing to examine.
+  two pairs). The build records in `build/` (`ro_route_check.csv`, `ro_fixed_route.log`)
+  rule out the layout causes we can see: every fixed RO has the same route with the
+  same number of PIPs (10 / 5 / 3 for its three loop nets), both ROs of every pair are
+  in the same CLB tile type, and tile type, A-above-B orientation, row parity and Y
+  position each explain 0 % of the shared part (X column 5 %). The remaining candidate
+  is systematic within-die process variation, which is the same pattern on every die
+  of the same process; separating it needs more boards.
 - Two boards only, room temperature. More boards and hot/cold runs are needed for
   population statistics.

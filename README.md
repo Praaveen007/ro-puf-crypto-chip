@@ -16,7 +16,9 @@ Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/READM
 - Board 1 (v3, matched RO placement): 200 / 200 BOOTs, 0 corrected blocks, 0 / 63,000
   key-bit errors; RO spread 6.3 % -> 2.3 % after the placement fix; uniformity 49.0 %.
 - Board 1 (v2): 1,000 / 1,000 BOOTs; 80 / 80 clock-step attacks detected with keys wiped;
-  raw TRNG about 0.73 bit/sample (Python estimators); SP 800-22 subset passed on 100 Mbit.
+  raw TRNG **0.519 bit/sample** with the official NIST SP 800-90B tool (restart test passed);
+  official NIST SP 800-22 suite on 100 Mbit: 187 of 188 results at or above the minimum
+  ([results](hardware/board1_v2_original_placement/nist/NIST_RESULTS.md)).
 - Board 2 (same bitstream): enrolled (227 stable pairs, its own ID); board 2 refuses
   board 1's helper data (ID_MISMATCH).
 - **Two boards, same v3 bitstream: uniqueness fails.** The pair gaps of the two boards
@@ -161,10 +163,12 @@ table measured on real boards** (notebook section 2 produces it with the same
 2. **Sensor speed.** It detects supply, temperature and clock-frequency changes
    that last at least a sensor window (1,024 cycles, ≈16 µs at 62.5 MHz). Single-cycle clock
    glitches or nanosecond voltage spikes need a delay-line (TDC) sensor (future work).
-3. **TRNG entropy** of 0.5 bit/sample is an assumption until you run the NIST
-   SP 800-90B tool on board data. The FPGA build captures 1,048,576 consecutive
-   raw samples (`TRNG_CAP`) and the restart matrix for exactly that; see
-   `docs/STATISTICS.md`.
+3. **TRNG entropy** was assessed with the official NIST SP 800-90B tool on v2 board
+   data: 0.519 bit/sample, above the 0.5 assumed for the health-test cutoffs. Full
+   entropy is not claimed, because Ascon-Hash256 is not on SP 800-90B's list of vetted
+   conditioners. One SP 800-22 result (Serial, 95/100) is just under its minimum; it is
+   rechecked on a second capture with v4, and v4's divided RO outputs are assessed again
+   (`hardware/board1_v2_original_placement/nist/NIST_RESULTS.md`).
 4. **No power-analysis masking** yet (v2: masked Ascon using our own TRNG).
 5. **Factory pin**: in silicon it must be left unbonded or fused after enrollment;
    on the PYNQ board it is switch SW0 (demo only).

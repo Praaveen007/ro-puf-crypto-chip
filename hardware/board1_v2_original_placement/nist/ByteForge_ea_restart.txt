@@ -1,0 +1,67 @@
+Opening file: '/content/ro-puf-crypto-chip/hardware/board1_v2_original_placement/trng_restart_board1_1746368413.bin' (SHA-256 hash 69a06f5a91d796fbafef4ad2e32791914310a082c153a80b5ec89b65b377e74c)
+Loaded 1000000 samples made up of 2 distinct 1-bit-wide symbols.
+H_I: 0.519443
+ALPHA: 5.0251553006530614e-06, X_cutoff: 760
+X_max: 651
+
+Restart Sanity Check Passed...
+Calculating baseline statistics...
+
+Running non-IID tests...
+
+Running Most Common Value Estimate...
+Literal MCV Estimate: mode = 601627, p-hat = 0.60162700000000002, p_u = 0.60288803140946778
+	Most Common Value Estimate (Rows) = 0.730038 / 1 bit(s)
+Literal MCV Estimate: mode = 601627, p-hat = 0.60162700000000002, p_u = 0.60288803140946778
+	Most Common Value Estimate (Cols) = 0.730038 / 1 bit(s)
+
+Running Entropic Statistic Estimates (bit strings only)...
+Literal Collision Estimate: X-bar = 2.4795818424817688, sigma-hat = 0.4995835442726802, p = 0.60593514381944313
+	Collision Test Estimate (Rows) = 0.722765 / 1 bit(s)
+Literal Collision Estimate: X-bar = 2.4778971573563813, sigma-hat = 0.49951184431637974, p = 0.60983672718615445
+	Collision Test Estimate (Cols) = 0.713505 / 1 bit(s)
+Literal Markov Estimate: P_0 = 0.60162700000000002, P_1 = 0.39837299999999998, P_0,0 = 0.60146835409373933, P_0,1 = 0.39853164590626067, P_1,0 = 0.60186809849061051, P_1,1 = 0.39813190150938949, p_max = 5.4871982137125764e-29
+	Markov Test Estimate (Rows) = 0.733436 / 1 bit(s)
+Literal Markov Estimate: P_0 = 0.60162700000000002, P_1 = 0.39837299999999998, P_0,0 = 0.60258698925910781, P_0,1 = 0.39741301074089219, P_1,0 = 0.6001787269719584, P_1,1 = 0.3998212730280416, p_max = 6.9476129626659006e-29
+	Markov Test Estimate (Cols) = 0.730777 / 1 bit(s)
+Literal Compression Estimate: X-bar = 5.0459643327787651, sigma-hat = 1.086726797978439, p = 0.114775992287174
+	Compression Test Estimate (Rows) = 0.520518 / 1 bit(s)
+Literal Compression Estimate: X-bar = 5.0474908946110988, sigma-hat = 1.0848327259533632, p = 0.11421380923491337
+	Compression Test Estimate (Cols) = 0.521699 / 1 bit(s)
+
+Running Tuple Estimates...
+Literal t-Tuple Estimate: t = 20, p-hat_max = 0.6025838677724105427744, p_u = 0.603844385022195881082
+Literal LRS Estimate: u = 21, v = 41, p-hat = 0.53088549274951282, p_u = 0.53217094857688916
+Literal t-Tuple Estimate: t = 19, p-hat_max = 0.6026376776544402420386, p_u = 0.6038981658408666827135
+Literal LRS Estimate: u = 20, v = 39, p-hat = 0.52232305037423666, p_u = 0.52360968144545924
+	T-Tuple Test Estimate (Rows) = 0.727751 / 1 bit(s)
+	T-Tuple Test Estimate (Cols) = 0.727623 / 1 bit(s)
+	LRS Test Estimate (Rows) = 0.910038 / 1 bit(s)
+	LRS Test Estimate (Cols) = 0.933436 / 1 bit(s)
+
+Running Predictor Estimates...
+Literal MultiMCW Prediction Estimate: N = 999937, Pglobal' = 0.60264408862580499 (C = 601345) Plocal can't affect result (r = 29)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate (Rows) = 0.730622 / 1 bit(s)
+Literal MultiMCW Prediction Estimate: N = 999937, Pglobal' = 0.60265008580320856 (C = 601351) Plocal can't affect result (r = 26)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate (Cols) = 0.730608 / 1 bit(s)
+Literal Lag Prediction Estimate: N = 999999, Pglobal' = 0.52240028828455631 (C = 521113) Plocal can't affect result (r = 22)
+	Lag Prediction Test Estimate (Rows) = 0.936772 / 1 bit(s)
+Literal Lag Prediction Estimate: N = 999999, Pglobal' = 0.52253727345830481 (C = 521250) Plocal = 0.53229286804448805 (r = 28)
+	Lag Prediction Test Estimate (Cols) = 0.909708 / 1 bit(s)
+Literal MultiMMC Prediction Estimate: N = 999998, Pglobal' = 0.60288623688163967 (C = 601624) Plocal can't affect result (r = 29)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate (Rows) = 0.730042 / 1 bit(s)
+Literal MultiMMC Prediction Estimate: N = 999998, Pglobal' = 0.60286824646937065 (C = 601606) Plocal can't affect result (r = 26)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate (Cols) = 0.730085 / 1 bit(s)
+Literal LZ78Y Prediction Estimate: N = 999983, Pglobal' = 0.60288327225806893 (C = 601612) Plocal can't affect result (r = 29)
+	LZ78Y Prediction Test Estimate (Rows) = 0.730049 / 1 bit(s)
+Literal LZ78Y Prediction Estimate: N = 999983, Pglobal' = 0.60287527639946548 (C = 601604) Plocal can't affect result (r = 26)
+	LZ78Y Prediction Test Estimate (Cols) = 0.730069 / 1 bit(s)
+
+H_r: 0.520518
+H_c: 0.521699
+H_I: 0.519443
+
+Validation Test Passed...
+
+min(H_r, H_c, H_I): 0.519443
+

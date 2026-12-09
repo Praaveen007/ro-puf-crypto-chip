@@ -17,7 +17,7 @@ notes. Cycle counts are unchanged; times and RO frequencies below are given at 6
 
 | Folder | Bitstream | What it holds |
 |---|---|---|
-| `board1_v2_original_placement/` | v2, Vivado's own RO placement | full campaign: PUF counts (`puf_raw.csv.gz`, 999 + 300 reps), 1,000 BOOTs, TRNG raw captures (4 x 1,048,576 samples), restart matrix, 100 Mbit conditioned output, sensor clock and idle tests, timing; `report/` = statistical report; `notebook/` = the Jupyter session with outputs |
+| `board1_v2_original_placement/` | v2, Vivado's own RO placement | full campaign (`nist/` = official NIST SP 800-90B and SP 800-22 results): PUF counts (`puf_raw.csv.gz`, 999 + 300 reps), 1,000 BOOTs, TRNG raw captures (4 x 1,048,576 samples), restart matrix, 100 Mbit conditioned output, sensor clock and idle tests, timing; `report/` = statistical report; `notebook/` = the Jupyter session with outputs |
 | `board1_v3_matched_placement/` | v3, `vivado/ro_place.tcl` placement | PUF counts (300 reps), 200 BOOTs, timing, helper data, Jupyter run log, placement reports before/after (`ro_placement_*.csv`) and figures; `screenshots/` = reverse clone test (board 2's helper data on board 1) |
 | `board2/` | v3 (same `.bit` as board 1) | Jupyter logs and screenshots: enrolment, 100 PUF reps, 200 BOOTs, clone test, sensor diagnostic; `uniq/` = the data (PUF counts, BOOTs, helper data, timing); two-board uniqueness figure |
 
@@ -27,8 +27,8 @@ notes. Cycle counts are unchanged; times and RO frequencies below are given at 6
 |---|---|
 | BOOT | 1,000 / 1,000, 0 corrected blocks |
 | Tamper sensor, clock steps 83.3 / 90.9 / 111.1 / 125 MHz | 80 / 80 detected, keys wiped every time; 0 / 20 alarms at the 100 MHz control steps |
-| Raw TRNG | 39.8 % ones; MCV and Markov estimates 0.73 bit/sample (Python); restart test PASS |
-| Conditioned TRNG, 100 x 1 Mbit | SP 800-22 subset (frequency, block frequency, runs, longest run, cusum, approximate entropy) PASS |
+| Raw TRNG (official NIST SP 800-90B, `nist/`) | 39.8 % ones; min-entropy **0.519 bit/sample** (lowest of 4 captures, compression estimator); restart sanity check and validation **passed** |
+| Conditioned TRNG, 100 x 1 Mbit (official NIST SP 800-22, `nist/`) | 187 of 188 results at or above the minimum; Serial (second statistic) 95 / 100, just under 96 (see `nist/NIST_RESULTS.md`) |
 | **Problem found** | RO frequencies formed separate clusters set by placement: 156 of the 210 key bits were decided by layout, not silicon (see `report/report.md`) |
 
 ## Placement fix (v3)

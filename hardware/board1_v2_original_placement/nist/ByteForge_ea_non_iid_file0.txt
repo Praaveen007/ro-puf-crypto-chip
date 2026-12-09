@@ -1,0 +1,34 @@
+Opening file: '/content/ro-puf-crypto-chip/hardware/board1_v2_original_placement/trng_raw_board1_1746368383_0.bin' (SHA-256 hash 07ea3c5fc1b5ab50f4d52a735cbd9aabbf99cb44d8fc38464d7a1f7c8f4911cd)
+Loaded 1048576 samples of 2 distinct 1-bit-wide symbols
+
+Running non-IID tests...
+
+Running Most Common Value Estimate...
+Literal MCV Estimate: mode = 631153, p-hat = 0.60191440582275391, p_u = 0.60314573148191275
+	Most Common Value Estimate = 0.729421 / 1 bit(s)
+
+Running Entropic Statistic Estimates (bit strings only)...
+Literal Collision Estimate: X-bar = 2.4796065077563374, sigma-hat = 0.49958452305519108, p = 0.60576474657413226
+	Collision Test Estimate = 0.723170 / 1 bit(s)
+Literal Markov Estimate: P_0 = 0.60191440582275391, P_1 = 0.39808559417724609, P_0,0 = 0.6015159581210231, P_0,1 = 0.3984840418789769, P_1,0 = 0.60251830876592805, P_1,1 = 0.39748169123407195, p_max = 5.5452769813587631e-29
+	Markov Test Estimate = 0.733318 / 1 bit(s)
+Literal Compression Estimate: X-bar = 5.0468617903348756, sigma-hat = 1.0848033379932658, p = 0.11438462586857367
+	Compression Test Estimate = 0.521339 / 1 bit(s)
+
+Running Tuple Estimates...
+Literal t-Tuple Estimate: t = 20, p-hat_max = 0.6050452366439098893865, p_u = 0.6062748963187837681981
+Literal LRS Estimate: u = 21, v = 39, p-hat = 0.52185062584919932, p_u = 0.52310715402132426
+	T-Tuple Test Estimate = 0.721956 / 1 bit(s)
+	LRS Test Estimate = 0.934822 / 1 bit(s)
+
+Running Predictor Estimates...
+Literal MultiMCW Prediction Estimate: N = 1048513, Pglobal' = 0.60296648506991835 (C = 630927) Plocal can't affect result (r = 28)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate = 0.729850 / 1 bit(s)
+Literal Lag Prediction Estimate: N = 1048575, Pglobal' = 0.52188322430353351 (C = 545916) Plocal can't affect result (r = 20)
+	Lag Prediction Test Estimate = 0.938201 / 1 bit(s)
+Literal MultiMMC Prediction Estimate: N = 1048574, Pglobal' = 0.60314306741101631 (C = 631149) Plocal can't affect result (r = 28)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate = 0.729428 / 1 bit(s)
+Literal LZ78Y Prediction Estimate: N = 1048559, Pglobal' = 0.60314310355205114 (C = 631140) Plocal can't affect result (r = 28)
+	LZ78Y Prediction Test Estimate = 0.729428 / 1 bit(s)
+
+H_original: 0.521339

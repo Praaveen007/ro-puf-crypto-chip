@@ -21,6 +21,10 @@ Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/READM
   ([results](hardware/board1_v2_original_placement/nist/NIST_RESULTS.md)).
 - Board 2 (same bitstream): enrolled (227 stable pairs, its own ID); board 2 refuses
   board 1's helper data (ID_MISMATCH).
+- **v4 on two boards (identical ROs with fixed routing): both clone-test directions are
+  refused (10 of 10 each)**; pair-gap correlation 0.96 -> 0.33, inter-board Hamming
+  distance 26 % -> 41 %, 200 / 200 BOOTs on each board with the sensor on
+  ([results](hardware/v4_two_boards/RESULTS.md)).
 - **Two boards, same v3 bitstream: uniqueness fails.** The pair gaps of the two boards
   are 96 % the same (correlation 0.959, inter-board Hamming distance 26.2 %), and
   board 1 **accepted** board 2's helper data (5 corrected blocks). The bits follow the

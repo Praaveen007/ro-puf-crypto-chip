@@ -1,0 +1,3 @@
+2026-12-07T17:22:15 board 1 task enroll FCLK0_MHz 62.500
+2026-12-07T17:22:34 board 1 task puf FCLK0_MHz 62.500
+2026-12-07T17:23:04 board 1 task boot FCLK0_MHz 62.500

@@ -1,0 +1,3 @@
+2025-05-03T17:39:18 board 2 task enroll FCLK0_MHz 62.500
+2025-05-03T17:41:30 board 2 task puf FCLK0_MHz 62.500
+2025-05-03T17:42:29 board 2 task boot FCLK0_MHz 62.500

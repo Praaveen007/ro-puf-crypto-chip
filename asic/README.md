@@ -58,8 +58,8 @@ Each run writes `asic/<design>/runs/<RUN_TAG>/` (not in git). The final views ar
 ## Gate-level check of the layout netlist (Part C)
 
 ```bash
-pip install ciel
-sudo apt-get install -y iverilog
+sudo apt-get install -y iverilog python3-venv
+python3 -m venv ~/venv && source ~/venv/bin/activate && pip install ciel
 ciel enable --pdk-family sky130 8afc8346a57fe1ab7934ba5a6056ea8b43078e71   # same PDK as LibreLane
 M=~/.ciel/sky130A/libs.ref/sky130_fd_sc_hd/verilog
 NL=asic/puf_key/runs/<RUN_TAG>/final/nl/puf_sec_spi_top.nl.v

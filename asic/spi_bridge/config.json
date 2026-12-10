@@ -1,0 +1,8 @@
+{
+  "DESIGN_NAME": "spi_bridge",
+  "VERILOG_FILES": ["dir::../../rtl/spi_bridge.v"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [0, 0, 200, 200]
+}

@@ -133,6 +133,21 @@ loop routing is copied from one reference RO and fixed (`vivado/ro_fixed_route.t
 and `vivado/ro_route_check.tcl` confirms that all ROs are identical before the
 bitstream is used. The two-board test is then repeated.
 
+## v4 on two boards (9 Dec 2026)
+
+Full results: [`v4_two_boards/RESULTS.md`](v4_two_boards/RESULTS.md).
+
+| | v3 | v4 |
+|---|---|---|
+| Pair-gap correlation, board 1 vs board 2 | 0.959 | 0.325 |
+| Inter-board Hamming distance | 26.2 % | 40.8 % |
+| Clone test, board 1 given board 2's helper | accepted | refused, 10 / 10 |
+| Clone test, board 2 given board 1's helper | refused | refused, 10 / 10 |
+| BOOT, each board | 200 / 200 (board 1), 190 / 200 (board 2) | 200 / 200 on both, sensor on |
+
+Remaining: two ROs (242, 484) kept free routing and give the same key bit on both
+boards; a smaller shared part (0.67 %) remains next to the silicon part (0.54 %).
+
 ## Reproduce
 
 ```bash

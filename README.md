@@ -25,6 +25,9 @@ Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/READM
   refused (10 of 10 each)**; pair-gap correlation 0.96 -> 0.33, inter-board Hamming
   distance 26 % -> 41 %, 200 / 200 BOOTs on each board with the sensor on
   ([results](hardware/v4_two_boards/RESULTS.md)).
+- **v4 TRNG, official NIST tools (board 2):** raw samples **0.733 bit/sample** (SP 800-90B,
+  restart test passed); SP 800-22 on 100 Mbit: 187 of 188 results at or above the minimum,
+  Serial 100 / 100 ([results](hardware/v4_two_boards/board2/nist/NIST_RESULTS.md)).
 - **Two boards, same v3 bitstream: uniqueness fails.** The pair gaps of the two boards
   are 96 % the same (correlation 0.959, inter-board Hamming distance 26.2 %), and
   board 1 **accepted** board 2's helper data (5 corrected blocks). The bits follow the
@@ -167,12 +170,13 @@ table measured on real boards** (notebook section 2 produces it with the same
 2. **Sensor speed.** It detects supply, temperature and clock-frequency changes
    that last at least a sensor window (1,024 cycles, ≈16 µs at 62.5 MHz). Single-cycle clock
    glitches or nanosecond voltage spikes need a delay-line (TDC) sensor (future work).
-3. **TRNG entropy** was assessed with the official NIST SP 800-90B tool on v2 board
-   data: 0.519 bit/sample, above the 0.5 assumed for the health-test cutoffs. Full
-   entropy is not claimed, because Ascon-Hash256 is not on SP 800-90B's list of vetted
-   conditioners. One SP 800-22 result (Serial, 95/100) is just under its minimum; it is
-   rechecked on a second capture with v4, and v4's divided RO outputs are assessed again
-   (`hardware/board1_v2_original_placement/nist/NIST_RESULTS.md`).
+3. **TRNG entropy** was assessed with the official NIST SP 800-90B tool: 0.733 bit/sample
+   on v4 (board 2) and 0.519 on v2 (board 1), both above the 0.5 assumed for the
+   health-test cutoffs. Full entropy is not claimed, because Ascon-Hash256 is not on
+   SP 800-90B's list of vetted conditioners. Each SP 800-22 run has one result just under
+   its minimum (v2: Serial 95/100, which is 100/100 on the v4 capture; v4: one template
+   95/100), within what chance gives. One board per design, room temperature
+   (`hardware/v4_two_boards/board2/nist/NIST_RESULTS.md`).
 4. **No power-analysis masking** yet (v2: masked Ascon using our own TRNG).
 5. **Factory pin**: in silicon it must be left unbonded or fused after enrollment;
    on the PYNQ board it is switch SW0 (demo only).

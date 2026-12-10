@@ -80,7 +80,7 @@ python3 -m venv ~/venv && source ~/venv/bin/activate && pip install ciel
 ciel enable --pdk-family sky130 8afc8346a57fe1ab7934ba5a6056ea8b43078e71   # same PDK as LibreLane
 M=~/.ciel/sky130A/libs.ref/sky130_fd_sc_hd/verilog
 python3 scripts/gl_prep.py asic/puf_key/runs/<RUN_TAG>/final/nl/puf_sec_spi_top.nl.v build/chip_gl.v
-iverilog -g2012 -DGL -DFUNCTIONAL -DUNIT_DELAY=#1 -o build/gl.vvp \
+iverilog -g2012 -s tb_gl_spi -DGL -DFUNCTIONAL -DUNIT_DELAY=#1 -o build/gl.vvp \
   tb/tb_gl_spi.v tb/bfm.v tb/gl_stubs.v tb/gl_ro_delay.v $M/primitives.v $M/sky130_fd_sc_hd.v build/chip_gl.v
 vvp -n build/gl.vvp | tee build/gl.log     # must end with RESULT: PASS
 ```

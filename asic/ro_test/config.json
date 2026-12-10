@@ -6,10 +6,16 @@
     "dir::../../rtl/ro_array.v",
     "dir::../../rtl/ro_meas.v"
   ],
-  "VERILOG_DEFINES": ["RO_SKY130"],
+  "VERILOG_DEFINES": [
+    "RO_SKY130",
+    "RO_SKY130_DLY"
+  ],
   "LINTER_INCLUDE_PDK_MODELS": true,
   "CLOCK_PORT": "clk",
   "CLOCK_PERIOD": 20,
   "FP_CORE_UTIL": 40,
-  "RSZ_DONT_TOUCH_RX": ".*g_ro.*"
+  "RSZ_DONT_TOUCH_RX": ".*g_ro.*",
+  "SYNTH_PARAMETERS": [
+    "STAGES=5"
+  ]
 }

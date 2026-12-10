@@ -14,6 +14,7 @@
 
 module ro_test_top #(
     parameter integer NT = 66,
+    parameter integer STAGES = 3,
     parameter integer IW = 7,
     parameter integer CW = 20
 )(
@@ -31,7 +32,7 @@ module ro_test_top #(
 );
     wire [NT-1:0] en, ro_out;
 
-    ro_array #(.NT(NT)) u_ro (.en(en), .ro_out(ro_out));
+    ro_array #(.NT(NT), .STAGES(STAGES)) u_ro (.en(en), .ro_out(ro_out));
 
     ro_meas #(.NT(NT), .IW(IW), .CW(CW)) u_meas (
         .clk(clk), .rst_n(rst_n), .start(start), .single(single),

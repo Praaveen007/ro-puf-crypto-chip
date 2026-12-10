@@ -13,8 +13,14 @@
     "dir::../../rtl/ascon_round.v",
     "dir::../../rtl/ham1511.v"
   ],
-  "VERILOG_DEFINES": ["RO_SKY130"],
-  "SYNTH_PARAMETERS": ["UNROLL=1"],
+  "VERILOG_DEFINES": [
+    "RO_SKY130",
+    "RO_SKY130_DLY"
+  ],
+  "SYNTH_PARAMETERS": [
+    "UNROLL=1",
+    "STAGES=5"
+  ],
   "LINTER_INCLUDE_PDK_MODELS": true,
   "CLOCK_PORT": "clk",
   "CLOCK_PERIOD": 20,

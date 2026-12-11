@@ -271,3 +271,9 @@ python3 scripts/puf_analysis.py board1/campaign_data board2/campaign_data board3
 - I. Baturone, R. Román, Á. Corbacho, "A Unified Multibit PUF and TRNG based on Ring Oscillators for Secure IoT Devices," IEEE IoT Journal, 2022.
 - H. Yang et al., "TRNG-PUF Integration Utilizing Programmable Delay Logics on FPGAs," JSTS, 2024.
 - NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation, 2018.
+
+## Team ByteForge
+
+[Praaveen Hari G S](https://github.com/Praaveen007) · [Indra Priyadharshani M G](https://github.com/INDRA2006MG) ·
+[Rahul Sivesh S](https://github.com/Rahul-Sivesh) — Department of ECE, Bannari Amman Institute of Technology.
+SEMI Foundation Chip the Future Challenge 2026, Stage 2 finalist.

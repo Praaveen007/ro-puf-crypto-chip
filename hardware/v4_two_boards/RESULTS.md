@@ -49,6 +49,22 @@ A second check uses the fact that v3 and v4 place each RO in the same slice: boa
 v4 pair gaps correlate 0.42 with the board-2-specific part of its v3 gaps, and 0.01
 with the v3 shared (layout) part. The v4 bits follow the board's own silicon.
 
+## TRNG on v4, official NIST tools (board 2, 10 Dec 2026)
+
+Captures in `board2/trng/` (recorded with the same bitstream as the runs above), tool
+outputs and the summary in `board2/nist/` ([`NIST_RESULTS.md`](board2/nist/NIST_RESULTS.md)).
+
+| | v2 (board 1) | v4 (board 2) |
+|---|---|---|
+| Ones in the raw samples | 39.8 % | 46.6 % |
+| SP 800-90B assessed min-entropy H (lowest of 4 files) | 0.519 | **0.733** |
+| Restart sanity check and validation | passed | passed |
+| SP 800-22, results at or above the minimum | 187 / 188 (Serial 95 / 100) | 187 / 188 (one template 95 / 100; Serial 100 / 100) |
+
+The divide-by-2 flip-flop did not lower the assessed entropy: v4 gives 0.733, above the
+0.5 the health-test cutoffs were designed for and the 0.31 the conditioner needs. The two
+runs are on different boards, so the difference is not assigned to the design alone.
+
 ## What is left
 
 - **Pairs 121 and 242** contain RO 242 and RO 484, whose loops were routed freely. Their
@@ -63,5 +79,6 @@ with the v3 shared (layout) part. The v4 bits follow the board's own silicon.
   position each explain 0 % of the shared part (X column 5 %). The remaining candidate
   is systematic within-die process variation, which is the same pattern on every die
   of the same process; separating it needs more boards.
+- TRNG assessed on one board (board 2) at room temperature.
 - Two boards only, room temperature. More boards and hot/cold runs are needed for
   population statistics.

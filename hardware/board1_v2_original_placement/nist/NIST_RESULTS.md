@@ -45,7 +45,8 @@ Reading of the Serial result: with an ideal generator, a single test result fall
 95 / 100 or lower with probability 0.0034. Over the 162 results with 100 sequences, the
 chance that at least one does is about 43 %, so one result just under the line is within
 what chance gives. Its P-value uniformity (0.72) is normal. It is reported as an
-observation; the check is a second 100 Mbit capture in the v4 re-test.
+observation; the check is a second 100 Mbit capture in the v4 re-test (done: Serial is
+100 / 100 on the v4 capture, see the link below).
 
 ## What it means for the design
 
@@ -57,4 +58,5 @@ observation; the check is a second 100 Mbit capture in the v4 re-test.
   standard (SP 800-232) but is not on the SP 800-90B list of vetted conditioning
   functions, so full entropy is not claimed formally.
 - These results are for the v2 bitstream. v4 samples the ROs through a divide-by-2
-  flip-flop; the same runs are repeated on v4 data (`docs/V4_BUILD.md`, step B6).
+  flip-flop; the same runs on v4 data (board 2) give H = 0.733 and 187 / 188, with
+  Serial at 100 / 100: [`../../v4_two_boards/board2/nist/NIST_RESULTS.md`](../../v4_two_boards/board2/nist/NIST_RESULTS.md).

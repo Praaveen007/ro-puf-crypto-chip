@@ -1,5 +1,9 @@
 # Board 2 session log, 8 Dec 2026
 
+> This log is the **v3** session. v4 was built afterwards and run on both boards: see
+> [`../v4_two_boards/RESULTS.md`](../v4_two_boards/RESULTS.md) (board 2's v4 data,
+> including the TRNG captures and NIST results, is in `../v4_two_boards/board2/`).
+
 Same `puf_sec.bit` / `puf_sec.hwh` as board 1 (v3, matched placement), SW0 up.
 Screenshots of every step are in `screenshots/`.
 

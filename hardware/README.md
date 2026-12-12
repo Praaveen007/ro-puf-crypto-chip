@@ -145,6 +145,12 @@ Full results: [`v4_two_boards/RESULTS.md`](v4_two_boards/RESULTS.md).
 | Clone test, board 2 given board 1's helper | refused | refused, 10 / 10 |
 | BOOT, each board | 200 / 200 (board 1), 190 / 200 (board 2) | 200 / 200 on both, sensor on |
 
+| Raw TRNG, official NIST SP 800-90B (board 2) | 39.8 % ones, H = 0.519 (v2, board 1) | 46.6 % ones, **H = 0.733 bit/sample**; restart test passed |
+| Conditioned TRNG, official NIST SP 800-22, 100 x 1 Mbit | 187 / 188 (v2, board 1) | 187 / 188; Serial 100 / 100 |
+
+TRNG data and NIST outputs: [`v4_two_boards/board2/trng/`](v4_two_boards/board2/trng/),
+[`v4_two_boards/board2/nist/NIST_RESULTS.md`](v4_two_boards/board2/nist/NIST_RESULTS.md).
+
 Remaining: two ROs (242, 484) kept free routing and give the same key bit on both
 boards; a smaller shared part (0.67 %) remains next to the silicon part (0.54 %).
 

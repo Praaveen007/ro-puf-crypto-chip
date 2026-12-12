@@ -12,3 +12,6 @@ factory_db*.json
 crp_board*.json
 build/mutants/
 build/cosim/
+
+# ASIC layout runs (large; results are summarised in asic/*/RESULTS.md)
+asic/*/runs/

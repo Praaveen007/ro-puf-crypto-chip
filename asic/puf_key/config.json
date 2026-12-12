@@ -1,0 +1,29 @@
+{
+  "DESIGN_NAME": "puf_sec_spi_top",
+  "VERILOG_FILES": [
+    "dir::../../rtl/puf_sec_spi_top.v",
+    "dir::../../rtl/spi_bridge.v",
+    "dir::../../rtl/puf_sec_core.v",
+    "dir::../../rtl/ro_cell.v",
+    "dir::../../rtl/ro_array.v",
+    "dir::../../rtl/ro_meas.v",
+    "dir::../../rtl/ro_trng.v",
+    "dir::../../rtl/ro_sensor.v",
+    "dir::../../rtl/ascon_core.v",
+    "dir::../../rtl/ascon_round.v",
+    "dir::../../rtl/ham1511.v"
+  ],
+  "VERILOG_DEFINES": [
+    "RO_SKY130",
+    "RO_SKY130_DLY"
+  ],
+  "SYNTH_PARAMETERS": [
+    "UNROLL=1",
+    "STAGES=5"
+  ],
+  "LINTER_INCLUDE_PDK_MODELS": true,
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20,
+  "FP_CORE_UTIL": 40,
+  "RSZ_DONT_TOUCH_RX": ".*g_ro.*"
+}

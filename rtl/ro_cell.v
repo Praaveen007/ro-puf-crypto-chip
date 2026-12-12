@@ -103,7 +103,14 @@ module ro_cell #(
     genvar k;
     generate
         for (k = 1; k < STAGES; k = k + 1) begin : g_buf
+`ifdef RO_SKY130_DLY
+            // delay cell: ~0.5 ns intrinsic delay, only ~14 % change from light to
+            // medium load (buf_1: ~2x), so wire-load differences between ROs after
+            // layout move the RO period far less
+            sky130_fd_sc_hd__dlygate4sd3_1 u_buf (.A(n[k-1]), .X(n[k]));
+`else
             sky130_fd_sc_hd__buf_1 u_buf (.A(n[k-1]), .X(n[k]));
+`endif
         end
         if (DIV2 != 0) begin : g_div
             wire q, qn;

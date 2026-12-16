@@ -13,6 +13,7 @@ module puf_sec_spi_top #(
     parameter integer N_RO     = 1024,
     parameter integer NB       = 14,
     parameter integer UNROLL   = 1,
+    parameter integer STAGES   = 3,       // RO length: NAND + (STAGES-1) buffers
     parameter integer DEF_WIN  = 1024,
     parameter integer SIM_CHIP = 0
 )(
@@ -41,7 +42,7 @@ module puf_sec_spi_top #(
         .bus_req(req), .bus_we(we), .bus_addr(addr), .bus_wdata(wdata),
         .bus_ack(ack), .bus_rdata(rdata));
 
-    puf_sec_core #(.N_RO(N_RO), .NB(NB), .UNROLL(UNROLL), .DEF_WIN(DEF_WIN),
+    puf_sec_core #(.N_RO(N_RO), .NB(NB), .UNROLL(UNROLL), .STAGES(STAGES), .DEF_WIN(DEF_WIN),
                    .SIM_CHIP(SIM_CHIP)) u_core (
         .clk(clk), .rst_n(rst_n), .factory_pin(factory_pin),
         .bus_req(req), .bus_we(we), .bus_addr(addr), .bus_wdata(wdata),

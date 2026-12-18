@@ -10,11 +10,13 @@
 //                                    |
 //                     Ascon engine: AEAD128 / Hash256 (ascon_core.v)
 //
-// Fuzzy extractor (code-offset, Hamming(15,11)):
-//   enroll : s <- TRNG (11*NB bits); r <- first 15*NB stable PUF bits
+// Fuzzy extractor (code-offset). ECC = 1 (default): BCH(255,131), t = 18
+// (bch255.v); ECC = 0: Hamming(15,11) x NB (ham1511.v, FPGA v4 boards).
+//   enroll : s <- TRNG (SEC bits); r <- first RAW stable PUF bits
 //            (stable = |countA-countB| >= threshold, recorded in 'mask');
 //            W = r XOR Enc(s)            helper data = {hdr, mask, W, ID}
-//   boot   : r' measured with the same mask; s = Dec(r' XOR W)
+//   boot   : r' measured with the same mask; s = Dec(r' XOR W); a decoder
+//            failure (more than t errors) is refused like an ID mismatch
 //   keys   : H2 = Ascon-Hash256(0x02 || s)            -> ID | K_dbg
 //            H1 = Ascon-Hash256(0x01 || s || mask || W) -> K_auth | K_data
 //            boot succeeds only if the recomputed ID equals the stored ID.
@@ -29,7 +31,8 @@
 
 module puf_sec_core #(
     parameter integer N_RO      = 1024,  // PUF ROs (even); P = N_RO/2 pairs
-    parameter integer NB        = 14,    // Hamming blocks; secret = 11*NB bits
+    parameter integer NB        = 14,    // Hamming blocks (ECC = 0 only); secret = 11*NB bits
+    parameter integer ECC       = 1,     // 1 = BCH(255,131) t=18, 0 = Hamming(15,11) x NB
     parameter integer STAGES    = 3,
     parameter integer K_TRNG    = 16,
     parameter integer TRNG_DIV  = 8,
@@ -66,8 +69,8 @@ module puf_sec_core #(
     localparam integer NT   = N_RO + 2;                 // + 2 sensor ROs
     localparam integer IW   = $clog2(NT);
     localparam integer CW   = 20;
-    localparam integer RAW  = 15 * NB;                   // response bits used
-    localparam integer SEC  = 11 * NB;                   // secret bits
+    localparam integer RAW  = ECC ? 255 : 15 * NB;       // response bits used
+    localparam integer SEC  = ECC ? 131 : 11 * NB;       // secret bits
     localparam integer MW   = (P + 31) / 32;             // helper words: mask
     localparam integer OW   = (RAW + 31) / 32;           // helper words: offset
     localparam integer HW   = 1 + MW + OW + 4;           // helper words total
@@ -76,7 +79,7 @@ module puf_sec_core #(
     localparam integer NW1  = (V1B + 63) / 64;
     localparam integer NW2  = (V2B + 63) / 64;
     localparam [7:0]   U8   = UNROLL;
-    localparam [7:0]   NB8  = NB;
+    localparam [7:0]   NB8  = ECC ? 8'hB1 : NB;         // code id in hdr / PARAMS
     localparam [15:0]  P16  = P;
 
     // opcodes
@@ -101,7 +104,7 @@ module puf_sec_core #(
                      S_MAC_MSG = 5'd15, S_MAC_DONE = 5'd16, S_STREAM = 5'd17,
                      S_CHAR_WAIT = 5'd18, S_CHAR_RUN = 5'd19, S_RAW_WAIT = 5'd20,
                      S_RAW_RUN = 5'd21, S_FINISH = 5'd22, S_CAP_WAIT = 5'd23,
-                     S_CAP_RUN = 5'd24;
+                     S_CAP_RUN = 5'd24, S_ECC = 5'd25;
     // random-number destinations
     localparam [1:0] RD_RES = 2'd0, RD_DBG = 2'd1, RD_SEC = 2'd2;
 
@@ -256,26 +259,46 @@ module puf_sec_core #(
 
 
     //==========================================================================
-    // Hamming code-offset
+    // error correction (code-offset): encoder at ENROLL, decoder at BOOT
     //==========================================================================
-    wire [RAW-1:0] enc_s;
     wire [RAW-1:0] cw_rx = r_sel ^ woff;
-    wire [SEC-1:0] dec_s;
-    wire [NB-1:0]  corr;
-    genvar gb;
-    generate
+    reg            ecc_go;              // pulse: start the encoder / decoder
+    reg            ecc_dec;             // 0 = encode s_reg, 1 = decode cw_rx
+    reg            ecc_clr;             // pulse: wipe the codec's internal registers
+    wire           ecc_done, ecc_ok;
+    wire [RAW-1:0] enc_s;               // codeword of s_reg
+    wire [SEC-1:0] dec_s;               // decoded secret
+    wire [7:0]     ecc_n;               // bits (BCH) or blocks (Hamming) corrected
+    generate if (ECC != 0) begin : g_bch
+        wire e_busy, e_done, d_busy, d_done, d_ok;
+        wire [7:0] d_n;
+        bch255_enc u_enc (.clk(clk), .rst_n(rst_n && !ecc_clr), .start(ecc_go && !ecc_dec),
+                          .d(s_reg), .busy(e_busy), .done(e_done), .c(enc_s));
+        bch255_dec u_dec (.clk(clk), .rst_n(rst_n && !ecc_clr), .start(ecc_go && ecc_dec),
+                          .r(cw_rx), .busy(d_busy), .done(d_done), .ok(d_ok), .nerr(d_n), .d(dec_s));
+        assign ecc_done = e_done || d_done;
+        assign ecc_ok   = ecc_dec ? d_ok : 1'b1;
+        assign ecc_n    = d_n;
+    end else begin : g_ham
+        wire [NB-1:0] corr;
+        genvar gb;
         for (gb = 0; gb < NB; gb = gb + 1) begin : g_ecc
             ham1511_enc u_enc (.d(s_reg[11*gb +: 11]), .c(enc_s[15*gb +: 15]));
             ham1511_dec u_dec (.c(cw_rx[15*gb +: 15]), .d(dec_s[11*gb +: 11]),
                                .corrected(corr[gb]));
         end
-    endgenerate
-    reg [7:0] corr_cnt;
-    integer ci;
-    always @(*) begin
-        corr_cnt = 8'd0;
-        for (ci = 0; ci < NB; ci = ci + 1) corr_cnt = corr_cnt + corr[ci];
-    end
+        reg [7:0] corr_cnt;
+        integer ci;
+        always @(*) begin
+            corr_cnt = 8'd0;
+            for (ci = 0; ci < NB; ci = ci + 1) corr_cnt = corr_cnt + corr[ci];
+        end
+        reg h_done;                     // combinational code: ready one cycle after go
+        always @(posedge clk) h_done <= rst_n && ecc_go;
+        assign ecc_done = h_done;
+        assign ecc_ok   = 1'b1;
+        assign ecc_n    = corr_cnt;
+    end endgenerate
 
     // hash input vectors (byte 0 = domain byte, little-endian bit order)
     wire [NW1*64-1:0] v1 = {{(NW1*64-V1B){1'b0}}, woff, mask, s_reg, 8'h01};
@@ -426,6 +449,7 @@ module puf_sec_core #(
             kdbg_out <= 128'd0; kdbg_vis <= 1'b0;
             s_reg <= {SEC{1'b0}}; r_sel <= {RAW{1'b0}};
             c_key <= 128'd0;
+            ecc_clr <= 1'b1;
         end
     endtask
 
@@ -461,6 +485,7 @@ module puf_sec_core #(
             blk_type_q <= 1'b0; blk_last_q <= 1'b0; take_d <= 1'b0;
             m_start <= 1'b0; m_ia <= 0; m_ib <= 0; m_single <= 1'b0;
             trng_run <= 1'b0; c_start <= 1'b0; c_mode <= 2'd0; c_key <= 0; c_nonce <= 0;
+            ecc_go <= 1'b0; ecc_dec <= 1'b0; ecc_clr <= 1'b0;
         end else begin
             //------------------------------------------------ defaults
             m_start    <= 1'b0;
@@ -468,6 +493,8 @@ module puf_sec_core #(
             core_abort <= 1'b0;
             sen_rearm  <= 1'b0;
             cmd_go     <= 1'b0;
+            ecc_go     <= 1'b0;
+            ecc_clr    <= 1'b0;
             if (busy) cycles <= cycles + 1'b1;
             take_d <= blk_take && (st == S_STREAM);
             if (take_d) blk_pending <= 1'b0;
@@ -623,11 +650,8 @@ module puf_sec_core #(
                         pidx <= 16'd0; sel_cnt <= 16'd0; stable_cnt <= 16'd0;
                         st <= S_MEAS_WAIT;
                     end
-                    4'd2: begin                                  // build helper data
-                        woff_w <= {{(OW*32-RAW){1'b0}}, r_sel ^ enc_s};
-                        hdr    <= {win_used, NB8, 8'h01};
-                        r_sel  <= {RAW{1'b0}};
-                        hsel <= 1'b0; st <= S_HASH_START;        // H2
+                    4'd2: begin                                  // encode s -> helper data
+                        ecc_dec <= 1'b0; ecc_go <= 1'b1; st <= S_ECC;
                     end
                     4'd3: begin hsel <= 1'b1; st <= S_HASH_START; end   // H1
                     default: begin
@@ -637,17 +661,34 @@ module puf_sec_core #(
                     endcase
                 end else begin                                   // OP_BOOT
                     case (phase)
-                    4'd1: begin                                  // decode
-                        s_reg    <= dec_s;
-                        ecc_corr <= corr_cnt;
-                        r_sel    <= {RAW{1'b0}};
-                        hsel <= 1'b0; st <= S_HASH_START;        // H2
+                    4'd1: begin                                  // decode r' xor W
+                        ecc_dec <= 1'b1; ecc_go <= 1'b1; st <= S_ECC;
                     end
                     4'd2: begin hsel <= 1'b1; st <= S_HASH_START; end   // H1
                     default: begin
                         s_reg <= {SEC{1'b0}}; key_valid <= 1'b1; st <= S_FINISH;
                     end
                     endcase
+                end
+            end
+
+            //-------------------------------------------------------- error correction
+            S_ECC: begin
+                if (ecc_done) begin
+                    ecc_clr <= 1'b1;                     // codec keeps no copy of s
+                    r_sel   <= {RAW{1'b0}};
+                    if (!ecc_dec) begin                  // ENROLL: helper data
+                        woff_w <= {{(OW*32-RAW){1'b0}}, r_sel ^ enc_s};
+                        hdr    <= {win_used, NB8, 8'h01};
+                        hsel <= 1'b0; st <= S_HASH_START;        // H2
+                    end else if (!ecc_ok) begin          // BOOT: too many errors
+                        ecc_corr <= ecc_n;
+                        wipe_keys; finish_err(E_ID_MISMATCH);
+                    end else begin                       // BOOT: corrected
+                        s_reg    <= dec_s;
+                        ecc_corr <= ecc_n;
+                        hsel <= 1'b0; st <= S_HASH_START;        // H2
+                    end
                 end
             end
 
@@ -825,6 +866,7 @@ module puf_sec_core #(
             S_FINISH: begin
                 busy <= 1'b0; done <= 1'b1; enroll_mode <= 1'b0; st <= S_IDLE;
                 c_key <= 128'd0;                          // no key copy left behind
+                ecc_clr <= 1'b1;                          // nor in the ECC codec
             end
             default: st <= S_IDLE;
             endcase
@@ -844,7 +886,8 @@ module puf_sec_core #(
 
     // synthesis translate_off
     initial begin
-        if (N_RO % 2 != 0 || RAW > P || HW > 64 || K_TRNG > N_RO || NW1 > 31 || CAP_AW > 15) begin
+        if (N_RO % 2 != 0 || RAW > P || HW > 64 || K_TRNG > N_RO || NW1 > 31 || CAP_AW > 15 ||
+            SEC > 256) begin
             $display("puf_sec_core: bad parameters (N_RO=%0d NB=%0d HW=%0d)", N_RO, NB, HW);
             $finish;
         end

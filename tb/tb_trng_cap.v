@@ -22,14 +22,14 @@ module tb_trng_cap;
     wire [31:0] rdata, rdata0;
     wire        ack, ack0;
 
-    puf_sec_core #(.N_RO(64), .NB(2), .DEF_WIN(64), .CAP_AW(6), .SIM_CHIP(3)) dut (
+    puf_sec_core #(.N_RO(64), .NB(2), .ECC(0), .DEF_WIN(64), .CAP_AW(6), .SIM_CHIP(3)) dut (
         .clk(clk), .rst_n(rst_n), .factory_pin(fac),
         .bus_req(req), .bus_we(we), .bus_addr(addr), .bus_wdata(wdata),
         .bus_ack(ack), .bus_rdata(rdata),
         .key_valid_o(), .tamper_o(), .dbg_unlocked_o(), .busy_o());
 
     reg req0 = 0, we0 = 0; reg [9:0] addr0 = 0; reg [31:0] wdata0 = 0;
-    puf_sec_core #(.N_RO(64), .NB(2), .DEF_WIN(64), .CAP_AW(0), .SIM_CHIP(4)) dut0 (
+    puf_sec_core #(.N_RO(64), .NB(2), .ECC(0), .DEF_WIN(64), .CAP_AW(0), .SIM_CHIP(4)) dut0 (
         .clk(clk), .rst_n(rst_n), .factory_pin(1'b1),
         .bus_req(req0), .bus_we(we0), .bus_addr(addr0), .bus_wdata(wdata0),
         .bus_ack(ack0), .bus_rdata(rdata0),

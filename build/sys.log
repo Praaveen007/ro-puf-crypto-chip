@@ -1,6 +1,6 @@
 == 1. identity and access rules
   PASS  ID register = 0x5EC00001
-  PASS  params: 512 PUF pairs, NB = 14
+  PASS  params: 512 PUF pairs, code id 0xB1 = BCH(255,131)
   PASS  ENROLL without factory pin -> E_NOT_FACTORY
   PASS  AUTH without key -> E_NO_KEY
   PASS  unknown opcode -> E_BAD_CMD
@@ -8,20 +8,22 @@
   PASS  block push with no stream -> bus error flag
 == 2. factory enrollment of chip A
   PASS  ENROLL with threshold 2000 -> E_FEW_STABLE (not enough stable pairs)
-        factory calibration: threshold 5 counts keeps the 226 most stable of 512 pairs
+        factory calibration: threshold 4 counts keeps the 260 most stable of 512 pairs
   PASS  ENROLL chip A -> OK
   PASS  key valid, debug key visible once
-        stable pairs = 257 of 512 (need >= 210)
+        stable pairs = 306 of 512 (need >= 255)
   PASS  device ID and debug key produced
   PASS  KDBG readable right after ENROLL (factory)
   PASS  KDBG gone after the next command
   PASS  secret s and raw response wiped from registers
+  PASS  BCH codec holds no copy of s
 == 3. boot (key reconstruction) after power cycle
   PASS  no key after power-up
   PASS  BOOT without helper data -> E_HELPER
   PASS  BOOT with helper data -> OK
   PASS  reconstructed ID equals enrolled ID
-        corrected blocks = 0, cycles = (see transcript)
+        corrected bits = 0, cycles = (see transcript)
+  PASS  after BOOT: decoder and s register wiped
 == 4. authentication (challenge -> response)
   PASS  AUTH -> response
   PASS  response = Ascon-AEAD128 tag (K_auth, challenge, 'A') [independent engine]
@@ -44,17 +46,19 @@
   PASS  ENC with the session key (ksel = 1)
 == 7. robustness of the PUF key
   PASS  second power-up: same ID (jitter only)
-        dT = +20 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +20 C: BOOT ok, 0 bit(s) corrected, AUTH same = 1
   PASS  BOOT ok -> identical key (never a wrong key)
-        dT = +40 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +40 C: BOOT ok, 1 bit(s) corrected, AUTH same = 1
   PASS  BOOT ok -> identical key (never a wrong key)
-        dT = +60 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +60 C: BOOT ok, 2 bit(s) corrected, AUTH same = 1
   PASS  BOOT ok -> identical key (never a wrong key)
-        dT = +80 C: BOOT ok, 0 block(s) corrected, AUTH same = 1
+        dT = +80 C: BOOT ok, 3 bit(s) corrected, AUTH same = 1
   PASS  BOOT ok -> identical key (never a wrong key)
 == 8. tampered helper data
   PASS  1 flipped bit in W -> corrected by ECC
-  PASS  2 flipped bits in one W block -> E_ID_MISMATCH
+  PASS  16 flipped bits in W -> all corrected by BCH (t = 18)
+  PASS  40 flipped bits in W -> uncorrectable -> E_ID_MISMATCH, no key
+  PASS  decoder failure: the wrong secret never enters the key path (s stays 0)
   PASS  flipped mask bit -> refused
   PASS  modified stored ID -> E_ID_MISMATCH
   PASS  bad helper header -> E_HELPER
@@ -103,8 +107,9 @@
   PASS  ZEROIZE -> key gone
   PASS  AUTH after ZEROIZE -> E_NO_KEY
 --------------------------------------------------------------
-chip A vs chip B (A's mask): 107 of 210 response bits differ
-checks passed: 83   failed: 0
+chip A vs chip B (A's mask): 132 of 255 response bits differ
+checks passed: 87   failed: 0
 RESULT: PASS
 --------------------------------------------------------------
-tb/tb_puf_system.v:531: $finish called at 60624862000000 (1fs)
+tb/tb_puf_system.v:545: $finish called at 63524342000000 (1fs)
+DONE

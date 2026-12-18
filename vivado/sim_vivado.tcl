@@ -25,7 +25,7 @@ set root [file normalize [file join [file dirname [info script]] ..]]
 set out  [file join $root build vivado_sim]
 file mkdir [file join $out logs]
 
-set quick {tb_ham1511 tb_ro_meas tb_trng_health tb_trng_cap tb_puf_spi}
+set quick {tb_ham1511 tb_bch255 tb_ro_meas tb_trng_health tb_trng_cap tb_puf_spi}
 set slow  {tb_puf_system tb_puf_stats}
 
 if {![info exists argv]} { set argv {} }
@@ -94,6 +94,11 @@ foreach tb $tests {
     set_property top $tb [get_filesets sim_1]
     set_property top_lib xil_defaultlib [get_filesets sim_1]
     set t0 [clock seconds]
+    # tb_bch255 reads its vectors from an absolute path (xsim runs in its own folder);
+    # make them first with:  python3 scripts/ecc/gen_vec.py quick
+    set more {}
+    if {$tb eq "tb_bch255"} { set more "-testplusarg VEC=[file join $root build bch255_vec.txt]" }
+    set_property -name {xsim.simulate.xsim.more_options} -value $more -objects [get_filesets sim_1]
     if {[catch {launch_simulation -simset sim_1 -mode behavioral} msg]} {
         puts "launch_simulation failed for $tb: $msg"
     }

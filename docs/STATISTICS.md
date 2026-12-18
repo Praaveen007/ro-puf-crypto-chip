@@ -65,9 +65,9 @@ python3 scripts/puf_analysis.py b1/campaign_data b2/campaign_data b3/campaign_da
 
 - **PUF quality**:
   - uniformity, uniqueness and bit-aliasing, with sd and 95 % CI
-  - min-entropy per response bit
+  - min-entropy per response bit (decides the BCH strength: with t = 18 the helper data can reveal up to 124 bits, so a full 128-bit secret needs at least 0.99 bit per response bit)
   - reliability per condition, for all pairs and for the key pairs
-  - key failures observed (offline replay of the Hamming decoder on every re-measurement)
+  - key failures observed (offline replay of the error-correcting code on every re-measurement: BCH(255,131) by default, `--nb 14` for data from the older Hamming bitstreams)
   - key failure probability:
     - (a) every key bit at its own measured error rate
     - (b) every key bit at the 95 % upper bound of the pooled key-bit error rate

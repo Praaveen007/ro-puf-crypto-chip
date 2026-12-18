@@ -22,7 +22,7 @@
 | t+60 | 8 | 85.0 (85.0-85.0) | 91.94 % (89.06 %) | 99.69 % (99.14 %) | 0 / 8 | 0 / 7.5e-01 |
 | vdd-10% | 8 | 25.0 (25.0-25.0) | 91.16 % (88.67 %) | 99.81 % (98.45 %) | 0 / 8 | 0 / 7.5e-01 |
 
-Key failures seen: re-measurements whose key bits would NOT be corrected (a 15-bit block with 2 or more errors). Key failure probability, worst board: (a) every key bit at its own measured error rate; (b) every key bit at the 95 % upper confidence bound of the pooled key-bit error rate - with few or no errors observed, (b) is limited by the number of measurements, so more repetitions lower it.
+Key failures seen: re-measurements whose key bits would NOT be corrected (a 15-bit Hamming block with 2 or more errors). Key failure probability, worst board: (a) every key bit at its own measured error rate; (b) every key bit at the 95 % upper confidence bound of the pooled key-bit error rate - with few or no errors observed, (b) is limited by the number of measurements, so more repetitions lower it.
 
 Identification: intra-HD 5.66 ± 3.16 %, inter-HD 50.45 ± 2.57 %; threshold 30.36 % gives an equal error rate of < 1e-12 (normal fits, an extrapolation; separation 11.0 sd).
 

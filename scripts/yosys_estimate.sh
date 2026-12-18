@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 YOSYS="${YOSYS:-yowasp-yosys}"
 mkdir -p build
-RTL="rtl/ascon_round.v rtl/ascon_core.v rtl/ham1511.v rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v rtl/ro_trng.v rtl/ro_sensor.v rtl/puf_sec_core.v rtl/spi_bridge.v"
+RTL="rtl/ascon_round.v rtl/ascon_core.v rtl/ham1511.v rtl/bch255.v rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v rtl/ro_trng.v rtl/ro_sensor.v rtl/puf_sec_core.v rtl/spi_bridge.v"
 
 $YOSYS -q -l build/yosys_xilinx.log -p "
   read_verilog -DRO_NO_RLOC $RTL rtl/puf_sec_axi.v;

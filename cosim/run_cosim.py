@@ -5,7 +5,7 @@ from cocotb_tools.runner import get_runner
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
-RTL = ["ascon_round.v", "ascon_core.v", "ham1511.v", "ro_cell.v", "ro_array.v", "ro_meas.v",
+RTL = ["ascon_round.v", "ascon_core.v", "ham1511.v", "bch255.v", "ro_cell.v", "ro_array.v", "ro_meas.v",
        "ro_trng.v", "ro_sensor.v", "puf_sec_core.v", "spi_bridge.v", "puf_sec_axi.v"]
 srcs = [os.path.join(ROOT, "rtl", "sim", "ro_env.v")] + [os.path.join(ROOT, "rtl", f) for f in RTL] \
        + [os.path.join(HERE, "cosim_top.v")]

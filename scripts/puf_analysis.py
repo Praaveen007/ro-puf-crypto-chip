@@ -15,11 +15,13 @@ What it computes (ideal values in brackets)
   PUF   uniformity [50 %], uniqueness = inter-chip HD [50 %], bit-aliasing [50 %],
         reliability = 100 % - intra-chip HD vs enrollment [100 %], per condition
         and versus measured die temperature; stable-pair (key) bit error rate;
-        key failure probability through the Hamming(15,11) x NB code;
+        key failure probability through the error-correcting code
+        (--nb 0xB1 = BCH(255,131) t=18, the default; --nb 14 = Hamming(15,11) x 14
+        for data from the earlier Hamming bitstreams);
         identification FAR/FRR/EER; RO frequency spread, noise and temperature
         coefficient; response autocorrelation.
   BOOT  success rate with exact (Clopper-Pearson) 95 % interval, corrected
-        blocks per boot, versus temperature.
+        bits (BCH) or blocks (Hamming) per boot, versus temperature.
   TRNG  raw samples: bias, autocorrelation, Markov transitions, run lengths,
         min-entropy with Python versions of the SP 800-90B MCV and Markov
         estimators, restart sanity test; conditioned output: SP 800-22
@@ -317,7 +319,8 @@ def puf_analysis(rows, keep, nb, fclk, R, figs, out):
                 float(np.nanmean(v[3])) if v[3] else float("nan"), v[4]) for k, v in tmp.items()}
     conds = sorted({k[1] for k in meas}, key=lambda c: (c != "ref", c))
     nkeep = int(round(keep * npair))
-    nraw = 15 * nb
+    bch = (nb == 0xB1)                       # code id as the chip reports it in PARAMS
+    nraw = 255 if bch else 15 * nb
 
     ref = {}            # enrollment = first 'ref' repetition (what the chip does at ENROLL)
     for b in boards:
@@ -330,6 +333,9 @@ def puf_analysis(rows, keep, nb, fclk, R, figs, out):
         thr = float(np.sort(d)[::-1][nkeep - 1])     # as calibrate_threshold(): keep-th largest
         stable = d >= thr                              # as ENROLL: |A-B| >= threshold (ties kept)
         sel = np.where(stable)[0][:nraw]               # bits used by the key, in pair order
+        if len(sel) < nraw:                            # the chip would refuse ENROLL (FEW_STABLE)
+            print(f"WARNING: board {b}: only {len(sel)} stable pairs, the code needs {nraw} "
+                  f"(raise --keep, or use --nb 14 for Hamming data)", file=sys.stderr)
         ref[b] = dict(bits=bits, stable=stable, sel=sel, thr=thr)
     boards = [b for b in boards if b in ref]
     S = R["puf"] = dict(boards=len(boards), pairs=npair, keep_fraction=keep, key_bits=nraw,
@@ -375,7 +381,10 @@ def puf_analysis(rows, keep, nb, fclk, R, figs, out):
                 es = err[ref[b]["sel"]].astype(int)
                 pe[0] = es if isinstance(pe[0], int) else pe[0] + es
                 pe[1] += 1
-                blockfails += int(any(es[15 * k:15 * k + 15].sum() > 1 for k in range(nb)))
+                if bch:
+                    blockfails += int(es.sum() > 18)
+                else:
+                    blockfails += int(any(es[15 * k:15 * k + 15].sum() > 1 for k in range(nb)))
                 n_reps += 1
         if not fr_all:
             continue
@@ -388,11 +397,17 @@ def puf_analysis(rows, keep, nb, fclk, R, figs, out):
             reliability_stable_pct=100 - mean_ci(fr_st)[0],
             key_failures_observed=blockfails, key_trials=n_reps)
 
-    # key failure probability through the Hamming(15,11) x nb code
+    # key failure probability through the code (BCH: more than 18 of 255 bits
+    # wrong; Hamming: any 15-bit block with more than one bit wrong)
     #   mle  : each key bit with its own measured error rate (errors / reps)
     #   ub95 : all key bits at the 95 % upper bound of the pooled error rate
     #          (Clopper-Pearson) - the honest bound when few errors were seen
     def key_fail(p):
+        if bch:
+            dist = np.array([1.0])
+            for qi in p[:255]:
+                dist = np.convolve(dist, [1 - qi, qi])
+            return float(max(0.0, 1 - dist[:19].sum()))
         ok = 1.0
         for k in range(nb):
             dist = np.array([1.0])
@@ -543,7 +558,9 @@ def boot_analysis(rows, R, figs, out):
     if plt and corr:
         fig, ax = plt.subplots(figsize=(6, 3.5))
         ax.hist(corr, bins=np.arange(-0.5, max(corr) + 1.5, 1))
-        ax.set_xlabel("Hamming blocks with a corrected error (of 14)"); ax.set_ylabel("boots")
+        nb = R.get("code_nb", 0xB1)
+        ax.set_xlabel("bits corrected by BCH (limit 18)" if nb == 0xB1 else f"Hamming blocks with a corrected error (of {nb})")
+        ax.set_ylabel("boots")
         ax.set_title(f"Error correction per power-up ({n} boots)")
         fig.tight_layout(); fig.savefig(os.path.join(out, "fig_boot_corrections.png"), dpi=150); plt.close(fig)
         figs.append(("fig_boot_corrections.png", "How many of the 14 code blocks needed a correction at each power-up."))
@@ -712,8 +729,9 @@ def write_report(R, figs, out, source_note):
                      f"| {fmt(v['reliability_all_pct'])} % ({fmt(100 - v['intra_hd_all_max'])} %) "
                      f"| {fmt(v['reliability_stable_pct'])} % ({fmt(100 - v['intra_hd_stable_max'])} %) "
                      f"| {v['key_failures_observed']} / {v['key_trials']} | {sci(kf['mle'])} / {sci(kf['ub95'])} |")
-        L += ["", "Key failures seen: re-measurements whose key bits would NOT be corrected (a 15-bit block with "
-              "2 or more errors). Key failure probability, worst board: (a) every key bit at its own measured error "
+        L += ["", "Key failures seen: re-measurements whose key bits would NOT be corrected ("
+              + ("more than 18 of the 255 key bits wrong, BCH(255,131)" if R.get("code_nb", 0xB1) == 0xB1
+                 else "a 15-bit Hamming block with 2 or more errors") + "). Key failure probability, worst board: (a) every key bit at its own measured error "
               "rate; (b) every key bit at the 95 % upper confidence bound of the pooled key-bit error rate - with "
               "few or no errors observed, (b) is limited by the number of measurements, so more repetitions "
               "lower it.", ""]
@@ -735,7 +753,8 @@ def write_report(R, figs, out, source_note):
         L += ["## 2. Key regeneration at power-up (BOOT)", "",
               f"{B['successes']} of {B['trials']} boots succeeded (boards {', '.join(B['boards'])}). "
               f"Failure rate {B['failure_rate']:.2e}, exact 95 % interval {B['failure_ci95'][0]:.2e} - {B['failure_ci95'][1]:.2e}.",
-              f"Corrected blocks per boot: mean {fmt(B['corrected_blocks_mean'])}, max {B['corrected_blocks_max']} (code limit: 1 error per block); "
+              (f"Bits corrected per boot: mean {fmt(B['corrected_blocks_mean'])}, max {B['corrected_blocks_max']} (code limit: 18 of 255); " if R.get("code_nb", 0xB1) == 0xB1 else
+               f"Corrected blocks per boot: mean {fmt(B['corrected_blocks_mean'])}, max {B['corrected_blocks_max']} (code limit: 1 error per block); ") +
               f"histogram {B['corrected_hist']}." + (f" Die temperature {fmt(B['temp_range'][0], 1)}-{fmt(B['temp_range'][1], 1)} C." if B['temp_range'] else ""), ""]
     T = R.get("trng")
     if T and (T["raw"] or T["restart"] or T["conditioned"]):
@@ -861,7 +880,8 @@ def main():
     ap.add_argument("-o", "--out", default="report")
     ap.add_argument("--sim-csv", help="use sim/puf_char.csv (simulation) as PUF data")
     ap.add_argument("--keep", type=float, default=0.44)
-    ap.add_argument("--nb", type=int, default=14)
+    ap.add_argument("--nb", type=lambda x: int(x, 0), default=0xB1,
+                    help="code: 0xB1 = BCH(255,131) (default); 14 = Hamming(15,11) x 14 (older bitstreams)")
     ap.add_argument("--fclk", type=float, default=100.0, help="PL clock in MHz")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
@@ -880,7 +900,7 @@ def main():
         note = "> **Source: MOCK DATA** (software stand-in, pipeline check only). These numbers mean nothing."
     else:
         note = f"> Source: board measurements from {', '.join(a.dirs)}."
-    R, figs = {}, []
+    R, figs = {"code_nb": a.nb}, []
     puf_analysis(D["puf"], a.keep, a.nb, a.fclk, R, figs, a.out)
     boot_analysis(D["boot"], R, figs, a.out)
     trng_analysis(D, R, figs, a.out)

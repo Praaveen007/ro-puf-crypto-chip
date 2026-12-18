@@ -32,9 +32,9 @@ module tb_puf_system;
                      R_TRNGRAW = 10'h0CC, R_SBASE0 = 10'h0D0, R_SNMEAS = 10'h0DC, R_CYC = 10'h0E0,
                      R_TAMPCNT = 10'h0E4, R_DBGST = 10'h0E8, R_PARAMS = 10'h0F8, R_IDREG = 10'h0FC,
                      R_HELPER = 10'h100;
-    localparam integer HWORDS = 28;     // N_RO = 1024, NB = 14
+    localparam integer HWORDS = 29;     // N_RO = 1024, BCH(255,131): 1 + 16 + 8 + 4
     localparam integer NPAIR  = 512;
-    localparam integer KEEP   = 226;    // stable pairs wanted at enrollment (210 + margin)
+    localparam integer KEEP   = 260;    // stable pairs wanted at enrollment (255 + margin)
     localparam [15:0]  WIN    = 16'd512;
     // STATUS bits
     localparam ST_BUSY = 1, ST_DONE = 2, ST_KEY = 3, ST_SESS = 4, ST_TAGOK = 5, ST_BLKRDY = 6,
@@ -134,8 +134,10 @@ module tb_puf_system;
 
     // ------------------------------------------------------------ white-box peeks
     // (testbench privilege only: used to prove key derivation in the transcript)
-    reg [153:0] sA_peek, sB_peek;
-    reg [209:0] rA_peek, rB_peek;
+    reg [130:0] sA_peek, sB_peek;
+    reg         s_watch = 1'b0, s_seen = 1'b0;   // did s_reg ever hold a value during a watched command?
+    always @(posedge clk) if (s_watch && dutA.u_core.s_reg != 0) s_seen <= 1'b1;
+    reg [254:0] rA_peek, rB_peek;
     reg [1023:0] twords; integer tw_n;
     always @(posedge clk) begin
         if (dutA.u_core.st == 5'd10 && dutA.u_core.hsel == 1'b0) sA_peek <= dutA.u_core.s_reg;
@@ -270,12 +272,12 @@ module tb_puf_system;
         if (tr == 0) tr = $fopen("transcript.txt", "w");   // Vivado xsim runs in its own folder
         repeat (5) @(negedge clk);
         rstA = 1;            // chip B stays powered off until the clone test
-        $fwrite(tr, "PARAMS N_RO=1024 NB=14\n");
+        $fwrite(tr, "PARAMS N_RO=1024 NB=14 ECC=1\n");
         repeat (10) @(negedge clk);
 
         $display("== 1. identity and access rules");
         rd(0, R_IDREG, v);  check(v == 32'h5EC0_0001, "ID register = 0x5EC00001");
-        rd(0, R_PARAMS, v); check(v[15:0] == 512 && v[23:16] == 14, "params: 512 PUF pairs, NB = 14");
+        rd(0, R_PARAMS, v); check(v[15:0] == 512 && v[23:16] == 8'hB1, "params: 512 PUF pairs, code id 0xB1 = BCH(255,131)");
         cmd(0, OP_ENROLL, e); check(e == 3, "ENROLL without factory pin -> E_NOT_FACTORY");
         cmd(0, OP_AUTH, e);   check(e == 4, "AUTH without key -> E_NO_KEY");
         cmd(0, 8'h77, e);     check(e == 2, "unknown opcode -> E_BAD_CMD");
@@ -291,7 +293,7 @@ module tb_puf_system;
         wr(0, R_PUFCFG, {thrA, WIN});
         cmd(0, OP_ENROLL, e); check(e == 0, "ENROLL chip A -> OK");
         rd(0, R_STATUS, st);  check(st[ST_KEY] && st[ST_KDBGV], "key valid, debug key visible once");
-        rd(0, R_ERR, v);      $display("        stable pairs = %0d of 512 (need >= 210)", v[31:16]);
+        rd(0, R_ERR, v);      $display("        stable pairs = %0d of 512 (need >= 255)", v[31:16]);
         rd128(0, R_ID, idA);  rd128(0, R_KDBG, kdbgA);
         check(idA != 0 && kdbgA != 0, "device ID and debug key produced");
         read_helper(0);
@@ -301,6 +303,7 @@ module tb_puf_system;
         rd128(0, R_KDBG, kpk); check(kpk == kdbgA, "KDBG readable right after ENROLL (factory)");
         cmd(0, OP_ZEROIZE, e); rd128(0, R_KDBG, kpk); check(kpk == 0, "KDBG gone after the next command");
         check(dutA.u_core.s_reg == 0 && dutA.u_core.r_sel == 0, "secret s and raw response wiped from registers");
+        check(dutA.u_core.g_bch.u_enc.dr_keep == 0 && dutA.u_core.g_bch.u_dec.rr == 0, "BCH codec holds no copy of s");
 
         $display("== 3. boot (key reconstruction) after power cycle");
         facA = 0; power_cycle(0);
@@ -309,7 +312,8 @@ module tb_puf_system;
         write_helper(0, 0);
         cmd(0, OP_BOOT, e); check(e == 0, "BOOT with helper data -> OK");
         rd128(0, R_ID, idA2); check(idA2 == idA, "reconstructed ID equals enrolled ID");
-        rd(0, R_ERR, v); $display("        corrected blocks = %0d, cycles = (see transcript)", v[15:8]);
+        rd(0, R_ERR, v); $display("        corrected bits = %0d, cycles = (see transcript)", v[15:8]);
+        check(dutA.u_core.g_bch.u_dec.rr == 0 && dutA.u_core.s_reg == 0, "after BOOT: decoder and s register wiped");
         $fwrite(tr, "BOOT chip=A ok=1 s=%h rsel=%h id=%h kauth=%h kdata=%h", sA_peek,
                 rA_peek, idA2, dutA.u_core.k_auth, dutA.u_core.k_data);
         tr_helper(0); $fwrite(tr, "\n");
@@ -374,7 +378,7 @@ module tb_puf_system;
             if (e == 0) begin
                 wr128(0, R_NONCE, 128'h0123456789abcdef_fedcba9876543210);
                 cmd(0, OP_AUTH, e); rd128(0, R_TAG, r1x);
-                $display("        dT = +%0d C: BOOT ok, %0d block(s) corrected, AUTH same = %0d", i, v[15:8], r1x == r1);
+                $display("        dT = +%0d C: BOOT ok, %0d bit(s) corrected, AUTH same = %0d", i, v[15:8], r1x == r1);
                 check(r1x == r1, "BOOT ok -> identical key (never a wrong key)");
             end else begin
                 $display("        dT = +%0d C: BOOT refused with error %0d (clean failure)", i, e);
@@ -388,9 +392,19 @@ module tb_puf_system;
         helperA[1 + 16] = helperA[1 + 16] ^ 32'h4; write_helper(0, 0);       // 1 data bit of W (codeword position 3)
         cmd(0, OP_BOOT, e); rd128(0, R_ID, idA2); check(e == 0 && idA2 == idA, "1 flipped bit in W -> corrected by ECC");
         helperA[1 + 16] = helperA[1 + 16] ^ 32'h4;
-        helperA[1 + 16] = helperA[1 + 16] ^ 32'h14; write_helper(0, 0);      // 2 data bits in one block
-        cmd(0, OP_BOOT, e); check(e == 9, "2 flipped bits in one W block -> E_ID_MISMATCH");
-        helperA[1 + 16] = helperA[1 + 16] ^ 32'h14;
+        helperA[1 + 16] = helperA[1 + 16] ^ 32'h0000FFFF; write_helper(0, 0);   // 16 bits of W
+        cmd(0, OP_BOOT, e); rd128(0, R_ID, idA2); rd(0, R_ERR, v);
+        check(e == 0 && idA2 == idA && v[15:8] >= 16, "16 flipped bits in W -> all corrected by BCH (t = 18)");
+        helperA[1 + 16] = helperA[1 + 16] ^ 32'h0000FFFF;
+        helperA[1 + 16] = helperA[1 + 16] ^ 32'hFFFFFFFF;                    // 40 bits of W
+        helperA[2 + 16] = helperA[2 + 16] ^ 32'h000000FF; write_helper(0, 0);
+        s_seen = 1'b0; s_watch = 1'b1;
+        cmd(0, OP_BOOT, e); rd(0, R_STATUS, st);
+        s_watch = 1'b0;
+        check(e == 9 && !st[ST_KEY], "40 flipped bits in W -> uncorrectable -> E_ID_MISMATCH, no key");
+        check(!s_seen, "decoder failure: the wrong secret never enters the key path (s stays 0)");
+        helperA[1 + 16] = helperA[1 + 16] ^ 32'hFFFFFFFF;
+        helperA[2 + 16] = helperA[2 + 16] ^ 32'h000000FF;
         helperA[1] = helperA[1] ^ 32'h10; write_helper(0, 0);               // mask bit
         cmd(0, OP_BOOT, e); check(e == 9 || e == 8, "flipped mask bit -> refused");
         helperA[1] = helperA[1] ^ 32'h10;
@@ -407,7 +421,7 @@ module tb_puf_system;
         write_helper(1, 0);
         cmd(1, OP_BOOT, e); rd(1, R_STATUS, st);
         check(e == 9 && !st[ST_KEY], "chip B cannot reproduce chip A's key (E_ID_MISMATCH)");
-        hdAB = 0; for (i = 0; i < 210; i = i + 1) hdAB = hdAB + (rA_peek[i] != rB_peek[i]);
+        hdAB = 0; for (i = 0; i < 255; i = i + 1) hdAB = hdAB + (rA_peek[i] != rB_peek[i]);
         facB = 1; repeat (4) @(negedge clk);
         calibrate(1, thrB); wr(1, R_PUFCFG, {thrB, WIN});
         cmd(1, OP_ENROLL, e); rd128(1, R_ID, idB); read_helper(1);
@@ -524,7 +538,7 @@ module tb_puf_system;
 
         $fclose(tr);
         $display("--------------------------------------------------------------");
-        $display("chip A vs chip B (A's mask): %0d of 210 response bits differ", hdAB);
+        $display("chip A vs chip B (A's mask): %0d of 255 response bits differ", hdAB);
         $display("checks passed: %0d   failed: %0d", passes, fails);
         if (fails == 0) $display("RESULT: PASS"); else $display("RESULT: FAIL");
         $display("--------------------------------------------------------------");

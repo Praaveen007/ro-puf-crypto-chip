@@ -12,7 +12,8 @@ with Icarus Verilog and checked against the official NIST Ascon test vectors,
 and the PYNQ driver was co-simulated against the RTL. It has since been built in
 Vivado and measured on PYNQ-Z2 boards: see **[hardware/README.md](hardware/README.md)**.
 
-**Board results so far (PYNQ-Z2, room temperature):**
+**Board results so far (PYNQ-Z2, room temperature; measured with the earlier
+Hamming(15,11) error-correction build, before the BCH(255,131) upgrade below):**
 - Board 1 (v3, matched RO placement): 200 / 200 BOOTs, 0 corrected blocks, 0 / 63,000
   key-bit errors; RO spread 6.3 % -> 2.3 % after the placement fix; uniformity 49.0 %.
 - Board 1 (v2): 1,000 / 1,000 BOOTs; 80 / 80 clock-step attacks detected with keys wiped;
@@ -62,7 +63,7 @@ tapeout.
  │                                                                              │
  │  ro_array (1024 PUF ROs + 2 sensor ROs)                                      │
  │     ├── ro_meas: pair counter ── PUF bits ─► fuzzy extractor (code-offset,   │
- │     │                                         Hamming(15,11) x 14 blocks)    │
+ │     │                                         BCH(255,131), corrects 18 bits)│
  │     ├── ro_trng: XOR sampler + RCT/APT health tests ─► Ascon conditioning     │
  │     └── ro_sensor: adaptive baseline ─► tamper ─► zeroize                     │
  │                                                                              │
@@ -72,8 +73,8 @@ tapeout.
 ```
 
 Key derivation (s = secret from the TRNG, r = PUF response bits):
-- enroll: `W = r XOR HammingEnc(s)`; helper data = {header, stability mask, W, ID}
-- boot: `s = HammingDec(r' XOR W)`
+- enroll: `W = r XOR BCHEnc(s)` (s = 131 bits, r = 255 stable-pair bits); helper data = {header, stability mask, W, ID}, 29 words
+- boot: `s = BCHDec(r' XOR W)`; up to 18 of the 255 bits may flip (about 7 %)
 - `Ascon-Hash256(0x02 || s)` → ID ‖ K_dbg; `Ascon-Hash256(0x01 || s || mask || W)` → K_auth ‖ K_data
 - BOOT succeeds only if the recomputed ID equals the stored one.
 
@@ -84,8 +85,8 @@ Key derivation (s = secret from the TRNG, r = PUF response bits):
 | small area (student shuttle) | Ascon unroll 1 on the ASIC top; ROs are 4 cells each; one shared measurement engine |
 | no on-chip NVM | PUF key + public helper data in the MCU flash; tamper latch lasts until reset (documented limit) |
 | few pins | SPI (4) + clock, reset, factory pin, status pins |
-| PUF noise (temperature, voltage) | factory calibration keeps only the ~44 % most stable pairs; ECC; ID check |
-| 128-bit security | 154-bit secret, 128-bit keys, Ascon-AEAD128 / Ascon-Hash256 |
+| PUF noise (temperature, voltage) | factory calibration keeps only the most stable pairs; BCH(255,131) ECC corrects 18 flipped bits; ID check |
+| 128-bit security | 131-bit secret, 128-bit keys, Ascon-AEAD128 / Ascon-Hash256 |
 | standards | NIST SP 800-232 (Ascon), SP 800-90B-style health tests |
 | verification | logic in RTL simulation; PUF/TRNG quality only on hardware (≥ 3 boards) |
 
@@ -95,23 +96,24 @@ All runs are reproducible with `scripts/run_all.sh`; logs are in `build/`.
 
 | Test | What it checks | Result |
 |---|---|---|
-| Hamming(15,11), exhaustive | all 2,048 messages x (no error + each of 15 single errors) = 32,768 cases; 3,360 double errors decode wrong (so BOOT's ID check must catch them) | PASS |
+| BCH(255,131) t = 18 vs Python reference | encoder and decoder against `scripts/ecc/bch255.py` on 1,606 vectors: 0 to 18 flipped bits corrected (1,166 / 1,166), 19 to 40 flipped bits reported as failures (440 / 440); decode at most ~1,560 cycles | **1,606 / 1,606** |
+| Hamming(15,11), exhaustive (ECC = 0 build) | all 2,048 messages x (no error + each of 15 single errors) = 32,768 cases | PASS |
 | RO measurement engine | count = f_RO x window, repeatability, single mode, window scaling, supply and temperature behaviour | PASS |
 | TRNG health tests | good source passes; stuck source caught by RCT; 90 %-biased source caught by APT; restart clears | PASS |
-| **System test, 2 chips over AXI** | 83 checks in 14 groups: access rules, enrollment with factory calibration, boot after power cycle, AUTH, ENC/DEC/HASH/RAND, session keys, temperature +20 to +80 C, 5 kinds of tampered helper data, **clone test**, PUF-locked debug, full register-space key-leak scan, tamper sensor (slow drift, supply -6 %, clock 100 to 125 MHz, attack during encryption), dead entropy source, characterisation incl. the TRNG capture buffer over AXI, command handling | **83 / 83 PASS** |
+| **System test, 2 chips over AXI** | 87 checks in 14 groups: access rules, enrollment with factory calibration, boot after power cycle, AUTH, ENC/DEC/HASH/RAND, session keys, temperature +20 to +80 C, 5 kinds of tampered helper data, **clone test**, PUF-locked debug, full register-space key-leak scan, tamper sensor (slow drift, supply -6 %, clock 100 to 125 MHz, attack during encryption), dead entropy source, characterisation incl. the TRNG capture buffer over AXI, command handling; BCH: 16 flipped bits corrected, 40 refused before any wrong secret reaches the key path, codec registers cleared after every command | **87 / 87 PASS** |
 | Independent spec check (Python) | every ID, key, response, ciphertext, digest and token in the transcript recomputed from the specification with the Python Ascon reference (s = Hash(TRNG), W = r XOR Enc(s), ID/K_dbg/K_auth/K_data for enroll and boot, AUTH, SESSION, 5 x ENC, HASH, RAND conditioning, debug token) | **36 / 36** |
 | SPI / microcontroller path (ASIC top) | 13 checks: register access, burst transfers, ENROLL/BOOT/AUTH/ENC/DEC over SPI, scan-enable gated by the debug lock | **13 / 13 PASS** |
 | Driver co-simulation (cocotb + Icarus) | the real `pynq/puf_pynq.py` drives the RTL: calibrate, enroll, TRNG capture + restart matrix, save/load helper file, boot, server CRP table, session key + server-side decryption, ENC/DEC, HASH, RAND, debug unlock | **PASS** |
-| Mutation test | 8 deliberate security bugs injected (BOOT skips ID check, debug unlock keeps keys, ECC never corrects, sensor never alarms, debug key on the bus, TRNG health tests off, raw PUF data without factory pin, TRNG capture readable in the field): the system test must fail for each | **8 / 8 caught** |
+| Mutation test | 10 deliberate security bugs injected (BOOT skips ID check, debug unlock keeps keys, ECC never corrects, BOOT accepts a decoder failure, decoder keeps a copy of s, sensor never alarms, debug key on the bus, TRNG health tests off, raw PUF data without factory pin, TRNG capture readable in the field): the system test must fail for each | **10 / 10 caught** |
 | TRNG capture buffer | `TRNG_CAP`: every stored word equals the raw word from the TRNG, in order (contiguous samples for SP 800-90B), length control, factory-only read-out, dead source flagged, ASIC build answers BAD_CMD | **18 / 18 PASS** |
 | Statistics estimators | `puf_analysis.py --selftest`: SP 800-22 frequency / runs / cusum reproduce NIST's worked examples; MCV and Markov estimators on ideal, biased and correlated data; Clopper-Pearson bound | **PASS** |
 | Lint (Verilator -Wall, ASIC variant) | no errors, no latches, no multiple drivers (only width / unused-signal notes) | clean |
 
 Selected outcomes from the system test:
-- Factory calibration chose a threshold of 5 counts, keeping the 226 most stable pairs out of 512 (210 needed).
-- BOOT reproduced the key at +20, +40, +60 and +80 C (0 corrected blocks).
+- Factory calibration chose a threshold of 4 counts, keeping the 260 most stable pairs out of 512 (255 needed).
+- BOOT reproduced the key at +20, +40, +60 and +80 C (0, 1, 2 and 3 bits corrected; the code corrects 18).
 - Chip B, booted with chip A's helper data, was refused (ID_MISMATCH).
-- Chip A and chip B differ in 107 of 210 response bits (51 %).
+- Chip A and chip B differ in 132 of 255 response bits (52 %).
 - Every attack listed in the table raised the tamper flag and wiped the keys.
 
 Timing (cycle counts from the simulation and the boards; times at the measured
@@ -161,9 +163,11 @@ table measured on real boards** (notebook section 2 produces it with the same
 
 ## 6. Known limits (say them before a judge does)
 
-1. **ECC is light.** Hamming(15,11) relies on strict pair selection. For a wide
-   industrial temperature range, use a stronger code (e.g. BCH or concatenated
-   repetition + Hamming) sized from your measured bit-error rate.
+1. **ECC margin.** BCH(255,131) corrects 18 of 255 bits (about 7 %), so a BOOT
+   failure stays below one in a million up to a raw bit-error rate of about 2 % in
+   the selected pairs (the earlier Hamming(15,11) x 14 code failed 13 % of BOOTs at
+   1 %). The real bit-error rate across temperature and voltage must be measured on
+   the fabricated chips.
 2. **Sensor speed.** It detects supply, temperature and clock-frequency changes
    that last at least a sensor window (1,024 cycles, ≈16 µs at 62.5 MHz). Single-cycle clock
    glitches or nanosecond voltage spikes need a delay-line (TDC) sensor (future work).
@@ -193,7 +197,7 @@ table measured on real boards** (notebook section 2 produces it with the same
 ## 7. Folder layout
 
 ```
-rtl/      ro_cell, ro_array, ro_meas, ro_trng, ro_sensor, ham1511, puf_sec_core,
+rtl/      ro_cell, ro_array, ro_meas, ro_trng, ro_sensor, bch255, ham1511, puf_sec_core,
           spi_bridge, puf_sec_axi (PYNQ top), puf_sec_spi_top (ASIC top),
           ascon_core, ascon_round;  rtl/sim/ro_env.v = RO physics model (sim only)
 tb/       unit tests, system test (2 chips, AXI), SPI test, TRNG capture, 8-chip statistics

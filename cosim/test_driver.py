@@ -82,7 +82,7 @@ def driver_session(m, log):
     """Everything below is plain driver usage, exactly as in the notebook."""
     rng = random.Random(5)
     chip = puf_pynq.PufChip(mmio=m, timeout=1e9)
-    log(f"ID ok, {chip.pairs} pairs, NB = {chip.nb}")
+    log(f"ID ok, {chip.pairs} pairs, code id = {chip.nb:#x}, {chip.helper_words} helper words")
     try:
         chip.enroll()
         raise AssertionError("ENROLL must need the factory pin")
@@ -109,7 +109,7 @@ def driver_session(m, log):
     assert not chip.status()["key_valid"]
     b = chip.boot(puf_pynq.PufChip.load_helper(path))
     assert b["id"] == info["id"], "ID after boot"
-    log(f"boot from saved helper file: same ID, {b['corrected_blocks']} corrected blocks")
+    log(f"boot from saved helper file: same ID, {b['corrected']} bits corrected")
 
     assert chip.auth(c1).hex() == table[0]["response"], "AUTH vs factory CRP table"
     log("AUTH response matches the server's CRP table")

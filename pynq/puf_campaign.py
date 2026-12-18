@@ -77,7 +77,7 @@ class Xadc:
 # ============================================================== mock board
 class MockChip:
     """Software stand-in with the PufChip interface, for dry runs only."""
-    pairs, nb, raw_bits = 512, 14, 210
+    pairs, nb, raw_bits = 512, 0xB1, 255          # nb = code id as in PARAMS: 0xB1 = BCH(255,131)
 
     def __init__(self, board=1, seed=0):
         r = random.Random(1000 * board + seed)
@@ -104,7 +104,7 @@ class MockChip:
     def calibrate_threshold(self, keep=None, window=None):
         c = self.characterize(window)
         d = sorted((abs(a - b) for a, b in c), reverse=True)
-        self.thr = d[(keep or 226) - 1]
+        self.thr = d[(keep or self.raw_bits + 16) - 1]
         return self.thr
 
     def enroll(self):
@@ -113,21 +113,18 @@ class MockChip:
         sel = [k for k in range(self.pairs) if mask[k]][:self.raw_bits]
         self.enrolled = (sel, [int(c[k][0] > c[k][1]) for k in sel])
         self.cycles = 9_000_000
-        return dict(helper=[0] * 28, id="%032x" % (self.board * 0x1234567), kdbg="00" * 16, stable=sum(mask))
+        return dict(helper=[0] * 29, id="%032x" % (self.board * 0x1234567), kdbg="00" * 16, stable=sum(mask))
 
     def boot(self, helper=None):
         sel, ref = self.enrolled
         c = self.characterize()
         b = [int(c[k][0] > c[k][1]) for k in sel]
-        corr, ok = 0, True
-        for blk in range(self.nb):
-            e = sum(x != y for x, y in zip(b[15 * blk:15 * blk + 15], ref[15 * blk:15 * blk + 15]))
-            corr += e == 1
-            ok &= e <= 1
+        e = sum(x != y for x, y in zip(b, ref))      # BCH(255,131) corrects up to 18 bits
+        corr, ok = e, e <= 18
         self.cycles = 8_500_000
         if not ok:
             raise RuntimeError("BOOT failed: ID_MISMATCH (9)")
-        return dict(id="%032x" % (self.board * 0x1234567), corrected_blocks=corr)
+        return dict(id="%032x" % (self.board * 0x1234567), corrected=corr, corrected_blocks=corr)
 
     def trng_capture(self, nwords=0):
         n = 32768 if not nwords else nwords

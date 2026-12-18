@@ -29,7 +29,7 @@ if {[llength $bp] > 0} {
     set preset 0
 }
 
-set rtl {ascon_round.v ascon_core.v ham1511.v ro_cell.v ro_array.v ro_meas.v
+set rtl {ascon_round.v ascon_core.v ham1511.v bch255.v ro_cell.v ro_array.v ro_meas.v
          ro_trng.v ro_sensor.v puf_sec_core.v spi_bridge.v puf_sec_axi.v}
 foreach f $rtl { add_files -norecurse "$root/rtl/$f" }
 if {$norloc} { set_property verilog_define {RO_NO_RLOC} [current_fileset] }

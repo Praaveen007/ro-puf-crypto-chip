@@ -14,7 +14,7 @@
 // RTL:  iverilog -g2012 -DSIM_RO_MODEL -o build/gl_rtl.vvp tb/tb_gl_spi.v tb/bfm.v \
 //         rtl/sim/ro_env.v rtl/puf_sec_spi_top.v rtl/spi_bridge.v rtl/puf_sec_core.v \
 //         rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v rtl/ro_trng.v rtl/ro_sensor.v \
-//         rtl/ascon_core.v rtl/ascon_round.v rtl/ham1511.v && vvp -n build/gl_rtl.vvp
+//         rtl/ascon_core.v rtl/ascon_round.v rtl/ham1511.v rtl/bch255.v && vvp -n build/gl_rtl.vvp
 // GL:   see asic/README.md (Part C)
 //-----------------------------------------------------------------------------
 `timescale 1ns / 1ps

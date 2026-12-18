@@ -12,6 +12,7 @@
 module puf_sec_axi #(
     parameter integer N_RO     = 1024,
     parameter integer NB       = 14,
+    parameter integer ECC      = 1,       // 1 = BCH(255,131), 0 = Hamming(15,11) x NB
     parameter integer UNROLL   = 2,
     parameter integer DEF_WIN  = 4096,
     parameter integer DEF_THR  = 8,
@@ -114,7 +115,7 @@ module puf_sec_axi #(
 
     wire key_valid, tamper, dbg_unl, busy;
 
-    puf_sec_core #(.N_RO(N_RO), .NB(NB), .UNROLL(UNROLL), .DEF_WIN(DEF_WIN),
+    puf_sec_core #(.N_RO(N_RO), .NB(NB), .ECC(ECC), .UNROLL(UNROLL), .DEF_WIN(DEF_WIN),
                    .DEF_THR(DEF_THR), .SIM_CHIP(SIM_CHIP), .CAP_AW(CAP_AW)) u_core (
         .clk(clk), .rst_n(rst_n), .factory_pin(factory_sw),
         .bus_req(c_req), .bus_we(c_we), .bus_addr(c_addr), .bus_wdata(c_wdata),

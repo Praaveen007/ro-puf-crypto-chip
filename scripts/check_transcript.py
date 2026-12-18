@@ -4,8 +4,9 @@ against the specification, using the independent Python Ascon reference.
 
 Checked per line type:
   ENROLL : s = Ascon-Hash256(TRNG words)[0:154 bits]
-           W = r XOR HammingEnc(s); ID|K_dbg = H(0x02||s); K_auth|K_data = H(0x01||s||mask||W)
-  BOOT   : s = HammingDec(r' XOR W) and the same key derivation
+           W = r XOR Enc(s); ID|K_dbg = H(0x02||s); K_auth|K_data = H(0x01||s||mask||W)
+  BOOT   : s = Dec(r' XOR W) and the same key derivation
+  Enc/Dec: BCH(255,131) t=18 (ECC=1, scripts/ecc/bch255.py) or Hamming(15,11) x NB (ECC=0)
   AUTH   : response = Ascon-AEAD128(K_auth, nonce=challenge, AD='A', PT='') tag
   SESSION: K_sess   = Ascon-AEAD128(K_auth, nonce, AD='S', PT='') tag
   ENC    : ciphertext||tag = Ascon-AEAD128(key, nonce, AD, PT)
@@ -19,15 +20,21 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pynq"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ecc"))
 import ascon_ref as ref  # noqa: E402
+import bch255  # noqa: E402
 
-N_RO, NB = 1024, 14          # overwritten by the transcript's PARAMS line
+N_RO, NB, ECC = 1024, 14, 0  # overwritten by the transcript's PARAMS line
 
 
-def set_params(n_ro, nb):
-    global N_RO, NB, P, RAW, SEC, MW, OW, HW, NW1, NW2
-    N_RO, NB = n_ro, nb
-    P, RAW, SEC = N_RO // 2, 15 * NB, 11 * NB
+def set_params(n_ro, nb, ecc=0):
+    global N_RO, NB, ECC, CODE, P, RAW, SEC, MW, OW, HW, NW1, NW2
+    N_RO, NB, ECC = n_ro, nb, ecc
+    P = N_RO // 2
+    if ECC:
+        RAW, SEC, CODE = bch255.N, bch255.K, 0xB1
+    else:
+        RAW, SEC, CODE = 15 * NB, 11 * NB, NB
     MW, OW = (P + 31) // 32, (RAW + 31) // 32
     HW = 1 + MW + OW + 4
     NW1 = (8 + SEC + P + RAW + 63) // 64
@@ -63,10 +70,15 @@ def ham_dec(c15):
 
 
 def enc_s(s):
+    if ECC:
+        return bch255.encode(s)
     return sum(ham_enc((s >> (11 * b)) & 0x7FF) << (15 * b) for b in range(NB))
 
 
 def dec_c(c):
+    if ECC:
+        d, n, ok = bch255.decode(c)
+        return (d if ok else None), n
     s, n = 0, 0
     for b in range(NB):
         d, k = ham_dec((c >> (15 * b)) & 0x7FFF)
@@ -122,14 +134,14 @@ def main():
         kv = dict(p.split("=", 1) for p in parts[1:])
         counts[kind] = counts.get(kind, 0) + 1
         if kind == "PARAMS":
-            set_params(int(kv["N_RO"]), int(kv["NB"]))
+            set_params(int(kv["N_RO"]), int(kv["NB"]), int(kv.get("ECC", "0")))
             continue
         H = lambda k: int(kv[k], 16)  # noqa: E731
         B = lambda k: bytes.fromhex(kv.get(k, ""))  # noqa: E731
         if kind in ("ENROLL", "BOOT"):
             hdr, mask, w, idref = parse_helper(kv["helper"])
             s, r = H("s"), H("rsel")
-            chk(hdr & 0xFF == 1 and (hdr >> 8) & 0xFF == NB, f"{kind} header")
+            chk(hdr & 0xFF == 1 and (hdr >> 8) & 0xFF == CODE, f"{kind} header")
             if kind == "ENROLL":
                 if "words" in kv:
                     words = H("words")

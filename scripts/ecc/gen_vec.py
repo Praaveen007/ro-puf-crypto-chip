@@ -1,10 +1,11 @@
-import random, bch255 as B
+import random, sys, bch255 as B
+QUICK = len(sys.argv) > 1 and sys.argv[1] == 'quick'
 random.seed(7)
 rows=[]
 cases=[]
-for ne in range(0,19): cases += [ne]*60        # correctable: 1,140 cases
-for ne in range(19,41): cases += [ne]*20       # beyond t: 440 cases
-cases += [0]*20
+for ne in range(0,19): cases += [ne]*(4 if QUICK else 60)   # correctable
+for ne in range(19,41): cases += [ne]*(1 if QUICK else 20)   # beyond t
+cases += [0]*(2 if QUICK else 20)
 for ne in cases:
     d=random.getrandbits(B.K); c=B.encode(d); r=c
     for p in random.sample(range(B.N),ne): r ^= 1<<p

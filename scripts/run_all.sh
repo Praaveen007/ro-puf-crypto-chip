@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 mkdir -p build sim
 IV="iverilog -g2005 -Wall -DSIM_RO_MODEL"
 ENV=rtl/sim/ro_env.v
-CORE="rtl/puf_sec_core.v rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v rtl/ro_trng.v rtl/ro_sensor.v rtl/ascon_core.v rtl/ascon_round.v rtl/ham1511.v rtl/spi_bridge.v"
+CORE="rtl/puf_sec_core.v rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v rtl/ro_trng.v rtl/ro_sensor.v rtl/ascon_core.v rtl/ascon_round.v rtl/ham1511.v rtl/bch255.v rtl/spi_bridge.v"
 status=0
 
 run() {   # name, vvp file, log
@@ -19,6 +19,9 @@ run() {   # name, vvp file, log
 
 $IV -o build/tb_ham1511.vvp tb/tb_ham1511.v rtl/ham1511.v 2>/dev/null
 run "Hamming(15,11) exhaustive" build/tb_ham1511.vvp build/tb_ham1511.log
+python3 scripts/ecc/gen_vec.py quick > /dev/null
+$IV -o build/tb_bch255.vvp tb/tb_bch255.v rtl/bch255.v 2>/dev/null
+run "BCH(255,131) t=18 vs Python reference" build/tb_bch255.vvp build/tb_bch255.log
 $IV -o build/tb_ro_meas.vvp tb/tb_ro_meas.v $ENV rtl/ro_cell.v rtl/ro_array.v rtl/ro_meas.v 2>/dev/null
 run "RO measurement engine" build/tb_ro_meas.vvp build/tb_ro_meas.log
 $IV -o build/tb_trng_health.vvp tb/tb_trng_health.v rtl/ro_trng.v 2>/dev/null

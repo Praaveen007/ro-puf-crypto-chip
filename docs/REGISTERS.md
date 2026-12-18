@@ -9,7 +9,7 @@ write, `0x03 addr16` then read 4 bytes per word, auto-increment).
 |---|---|---|---|
 | 0x000 | CMD | W | [7:0] opcode (write starts it), [8] key select for ENC/DEC (0 = data key, 1 = session key). R: last command |
 | 0x004 | STATUS | R | [1] busy [2] done [3] key valid [4] session key valid [5] tag OK [6] block ready [7] tamper [8] debug unlocked [9] factory pin [10] error [11] sensor on [12] TRNG failed [13] debug nonce valid [14] block pending [15] debug key visible [16] bus error [17] command rejected |
-| 0x008 | ERR | R | [7:0] error code of the last command, [15:8] corrected ECC blocks (BOOT), [31:16] stable pairs found |
+| 0x008 | ERR | R | [7:0] error code of the last command, [15:8] bits corrected by the ECC (BOOT; Hamming build: corrected blocks), [31:16] stable pairs found |
 | 0x00C | BLK | W | push DIN as one block: [4:0] bytes (0–16; hash 0–8), [8] type (0 AD, 1 message), [9] last |
 | 0x010–0x01C | DIN0–3 | R/W | input block |
 | 0x020–0x02C | NONCE0–3 | R/W | nonce (ENC/DEC) or challenge (AUTH/SESSION) |
@@ -35,12 +35,23 @@ write, `0x03 addr16` then read 4 bytes per word, auto-increment).
 | 0x0EC | CAP_LEN | R/W | W: [15:0] words for TRNG_CAP (0 = whole buffer). R: [15:0] length, [23:16] log2 buffer size (15 on PYNQ-Z2, 0 = no buffer / ASIC), [24] health test failed during the capture, [26:25] kind (1 RCT, 2 APT) |
 | 0x0F0 | CAP_IDX | R/W | word index for CAP_DATA |
 | 0x0F4 | CAP_DATA | R | captured word CAP_IDX: 32 raw samples, bit 0 = earliest (factory mode only, else 0) |
-| 0x0F8 | PARAMS | R | [15:0] PUF pairs, [23:16] NB, [31:24] Ascon unroll |
+| 0x0F8 | PARAMS | R | [15:0] PUF pairs, [23:16] code id (0xB1 = BCH(255,131); else NB Hamming(15,11) blocks), [31:24] Ascon unroll |
 | 0x0FC | ID_REG | R | 0x5EC00001 |
-| 0x100–0x1FC | HELPER[0..] | R/W | helper data (28 words for 512 pairs / NB 14): [0] header {window, NB, version 1}, mask (16 words), code offset W (7 words), stored ID (4 words). Written while idle. |
+| 0x100–0x1FC | HELPER[0..] | R/W | helper data (29 words for 512 pairs, BCH): [0] header {window[31:16], code id 0xB1 [15:8], version 0x01 [7:0]}, mask (16 words), code offset W (8 words, 255 bits), stored ID (4 words). Written while idle. A header with another code id is refused (HELPER). Hamming build (ECC = 0): 28 words, code id = NB, offset 7 words. |
 
 Key registers (K_auth, K_data, K_dbg, K_sess), the PUF secret and the raw
-responses have **no** bus address.
+responses have **no** bus address. The BCH encoder/decoder registers that
+hold the secret during ENROLL/BOOT are held in reset (cleared) when the
+command ends, on ZEROIZE and on a failed BOOT.
+
+## Error correction
+
+ECC = 1 (default): one BCH(255,131) codeword, t = 18. The 131-bit secret s
+comes from the TRNG; W = r XOR Enc(s) over the first 255 stable pairs.
+BOOT decodes r' XOR W and corrects up to 18 flipped bits (about 7 % of the
+255); more than 18 gives ID_MISMATCH and no key. Decode takes at most
+about 1,560 clock cycles. ECC = 0 keeps the older Hamming(15,11) x NB
+build.
 
 ## Commands
 

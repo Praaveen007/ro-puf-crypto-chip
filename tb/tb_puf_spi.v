@@ -52,7 +52,7 @@ module tb_puf_spi;
 
         factory = 1; repeat (4) @(negedge clk);
         cmd(8'h01, e); check(e == 0 && key_valid, "ENROLL over SPI");
-        mcu.rd_burst(16'h100, 28, helper);
+        mcu.rd_burst(16'h100, 29, helper);
         rd128(16'h090, id1); rd128(16'h0B0, kdbg);
         check(id1 != 0 && kdbg != 0, "helper data, ID and debug key read over SPI (burst)");
         wr128(16'h020, 128'hC0FFEE);
@@ -61,7 +61,7 @@ module tb_puf_spi;
 
         @(negedge clk); rst_n = 0; repeat (5) @(negedge clk); rst_n = 1; repeat (5) @(negedge clk);
         check(!key_valid, "after reset: no key");
-        mcu.wr_burst(16'h100, 28, helper);
+        mcu.wr_burst(16'h100, 29, helper);
         cmd(8'h02, e); rd128(16'h090, id2); check(e == 0 && id2 == id1, "BOOT over SPI with helper burst-written -> same ID");
         wr128(16'h020, 128'hC0FFEE);
         cmd(8'h03, e); rd128(16'h060, r2); check(r2 == r1, "same challenge -> same response after power cycle");

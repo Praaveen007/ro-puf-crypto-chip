@@ -78,7 +78,9 @@ class PufChip:
             raise RuntimeError(f"wrong ID 0x{self._r(IDREG):08X} - wrong address or bitstream")
         p = self._r(PARAMS)
         self.pairs, self.nb, self.unroll = p & 0xFFFF, (p >> 16) & 0xFF, p >> 24
-        self.raw_bits = 15 * self.nb
+        # code id: 0xB1 = BCH(255,131) t=18, otherwise Hamming(15,11) x nb blocks
+        self.bch = (self.nb == 0xB1)
+        self.raw_bits = 255 if self.bch else 15 * self.nb
         self.helper_words = 1 + (self.pairs + 31) // 32 + (self.raw_bits + 31) // 32 + 4
 
     # ------------------------------------------------------------ low level
@@ -219,7 +221,8 @@ class PufChip:
         for i, w in enumerate(helper):
             self._w(HELPER + 4 * i, w)
         self._cmd("BOOT")
-        return dict(id=self._rbytes(ID, 4).hex(), corrected_blocks=(self._r(ERR) >> 8) & 0xFF)
+        n = (self._r(ERR) >> 8) & 0xFF   # BCH: bits corrected, Hamming: blocks corrected
+        return dict(id=self._rbytes(ID, 4).hex(), corrected=n, corrected_blocks=n)
 
     def device_id(self):
         return self._rbytes(ID, 4)

@@ -90,7 +90,7 @@ module bch255_dec (
     reg [2:0]   st;
     reg [254:0] rr;
     reg [7:0]   idx;                  // bit index / loop counter
-    reg [7:0]   S   [1:2*T];
+    reg [7:0]   S   [0:2*T];          // S[0] is held at 0 (BM reads S[1..2T]; declaring it keeps the read mux fully driven)
     reg [7:0]   lam [0:T];
     reg [7:0]   B   [0:T];
     reg [7:0]   v   [0:T];
@@ -121,14 +121,14 @@ module bch255_dec (
         if (!rst_n) begin
             st <= D_IDLE; busy <= 1'b0; done <= 1'b0; ok <= 1'b0; nerr <= 8'd0;
             rr <= 0; idx <= 0; dlt <= 0; gam <= 0; rs <= 0; L <= 0; j <= 0; swap <= 1'b0;
-            for (m = 1; m <= 2*T; m = m + 1) S[m] <= 8'd0;
+            for (m = 0; m <= 2*T; m = m + 1) S[m] <= 8'd0;
             for (m = 0; m <= T; m = m + 1) begin lam[m] <= 8'd0; B[m] <= 8'd0; v[m] <= 8'd0; end
         end else begin
             done <= 1'b0;
             case (st)
             D_IDLE: if (start) begin
                 busy <= 1'b1; rr <= r; idx <= 8'd254; st <= D_SYN;
-                for (m = 1; m <= 2*T; m = m + 1) S[m] <= 8'd0;
+                for (m = 0; m <= 2*T; m = m + 1) S[m] <= 8'd0;
             end
             D_SYN: begin                                  // Horner, MSB first
                 for (m = 1; m <= 2*T; m = m + 1) S[m] <= gmul(S[m], apow(m)) ^ {7'd0, rr[idx]};
